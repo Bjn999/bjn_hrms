@@ -28,14 +28,15 @@ export default function SuperAdminDashboard() {
         const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/super-admin/dashboard?period=${period}`, {
           headers: {
             'Authorization': `Bearer ${token}`,
-            'Accept': 'application/json'
+            'Accept': 'application/json',
+            'Accept-Language': language
           }
         });
         const result = await res.json();
         if (result.status) {
           setStats(result.data);
         }
-      } catch (error) {
+      } catch {
         showToast(language === 'ar' ? 'حدث خطأ أثناء جلب الإحصائيات' : 'Failed to fetch statistics', 'error');
       } finally {
         setLoading(false);

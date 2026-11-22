@@ -6,6 +6,11 @@ import Sidebar from '@/components/Sidebar';
 import Topbar from '@/components/Topbar';
 
 import { useLanguage } from '@/contexts/LanguageContext';
+import { installGlobalFetchInterceptor } from '@/utils/api';
+
+if (typeof window !== 'undefined') {
+  installGlobalFetchInterceptor();
+}
 
 export default function DashboardLayout({
   children,
@@ -32,7 +37,7 @@ export default function DashboardLayout({
             } else {
                 setLoading(false);
             }
-        } catch(e) {
+        } catch {
             setLoading(false);
         }
       } else {
@@ -40,33 +45,22 @@ export default function DashboardLayout({
       }
     }, 0);
 
-    // Intercept all fetch calls to handle 401 Unauthenticated
-    const originalFetch = window.fetch;
-    window.fetch = async (...args) => {
-      const response = await originalFetch(...args);
-      if (response.status === 401) {
-        localStorage.removeItem('auth_token');
-        localStorage.removeItem('auth_user');
-        window.location.href = '/login';
-      }
-      return response;
-    };
+    installGlobalFetchInterceptor();
 
     return () => {
       clearTimeout(timer);
-      window.fetch = originalFetch;
     };
   }, [router]);
 
   useEffect(() => {
     const handleStorageChange = (e: StorageEvent) => {
       if (e.key === 'auth_token' && !e.newValue) {
-        window.location.href = '/login';
+        router.push('/login');
       }
     };
     window.addEventListener('storage', handleStorageChange);
     return () => window.removeEventListener('storage', handleStorageChange);
-  }, []);
+  }, [router]);
 
   if (loading) {
     return <div className="min-h-screen flex items-center justify-center bg-slate-50 text-slate-500 font-medium">{t('loading_dashboard')}</div>;

@@ -56,13 +56,14 @@ export default function EmployeeAttendancePage() {
 
   // Raw logs Modal
   const [showRawLogsModal, setShowRawLogsModal] = useState(false);
-  const [rawLogs, setRawLogs] = useState<any[]>([]);
+  const [rawLogs, setRawLogs] = useState<Array<{ id: number | string; actionDateTime?: string; actionType?: number; added_by_name?: string; added_by_admin?: { name?: string }; [key: string]: unknown }>>([]);
   const [loadingRawLogs, setLoadingRawLogs] = useState(false);
 
   const headers = () => ({
     'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
     'Accept': 'application/json',
     'Content-Type': 'application/json',
+    'Accept-Language': language,
   });
 
   const fetchData = async () => {
@@ -85,7 +86,11 @@ export default function EmployeeAttendancePage() {
   };
 
   useEffect(() => {
-    fetchData();
+    const timer = setTimeout(() => {
+      fetchData();
+    }, 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [monthId, employeeCode]);
 
   const fetchRawLogs = async () => {
@@ -359,7 +364,7 @@ export default function EmployeeAttendancePage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {rawLogs.map((log: any) => {
+                      {rawLogs.map((log) => {
                         const dateTimeParts = log.actionDateTime ? log.actionDateTime.split(' ') : ['', ''];
                         const date = dateTimeParts[0];
                         const time = dateTimeParts[1];

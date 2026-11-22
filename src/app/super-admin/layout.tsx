@@ -5,6 +5,11 @@ import { useRouter, usePathname } from 'next/navigation';
 import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
 import NotificationDropdown from '@/components/notifications/NotificationDropdown';
+import { installGlobalFetchInterceptor } from '@/utils/api';
+
+if (typeof window !== 'undefined') {
+  installGlobalFetchInterceptor();
+}
 
 export default function SuperAdminLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -14,51 +19,57 @@ export default function SuperAdminLayout({ children }: { children: React.ReactNo
   const [adminUser, setAdminUser] = useState<{ name: string; email?: string } | null>(null);
 
   useEffect(() => {
-    const token = localStorage.getItem('auth_token');
-    const userStr = localStorage.getItem('auth_user');
-    
-    if (!token) {
-      router.push('/login');
-    } else if (userStr) {
-      try {
-          const user = JSON.parse(userStr);
-          if (user.role !== 'super_admin') {
-              router.push('/portal');
-          } else {
-              setAdminUser(user);
-              setLoading(false);
-          }
-      } catch(e) {
-          setLoading(false);
+    const timer = setTimeout(() => {
+      const token = localStorage.getItem('auth_token');
+      const userStr = localStorage.getItem('auth_user');
+      
+      if (!token) {
+        router.push('/login');
+      } else if (userStr) {
+        try {
+            const user = JSON.parse(userStr);
+            if (user.role !== 'super_admin') {
+                router.push('/portal');
+            } else {
+                setAdminUser(user);
+                setLoading(false);
+            }
+        } catch {
+            setLoading(false);
+        }
+      } else {
+        setLoading(false);
       }
-    } else {
-      setLoading(false);
-    }
-    // Intercept all fetch calls to handle 401 Unauthenticated
-    const originalFetch = window.fetch;
-    window.fetch = async (...args) => {
-      const response = await originalFetch(...args);
-      if (response.status === 401) {
-        localStorage.removeItem('auth_token');
-        localStorage.removeItem('auth_user');
-        window.location.href = '/login';
-      }
-      return response;
-    };
-
-    return () => {
-      window.fetch = originalFetch;
-    };
+      installGlobalFetchInterceptor();
+    }, 0);
+    return () => clearTimeout(timer);
   }, [router]);
 
   if (loading) {
     return <div className="min-h-screen flex items-center justify-center bg-slate-900 text-white font-medium">{t('loading_dashboard')}</div>;
   }
 
-  const handleLogout = () => {
-    localStorage.removeItem('auth_token');
-    localStorage.removeItem('auth_user');
-    router.push('/login');
+  const handleLogout = async () => {
+    try {
+      const token = localStorage.getItem('auth_token');
+      if (token) {
+        await fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/logout`, {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${token}`,
+            'Accept': 'application/json',
+            'Accept-Language': language,
+          },
+        });
+      }
+    } catch {
+      // Proceed with local logout even if network call fails
+    } finally {
+      localStorage.removeItem('auth_token');
+      localStorage.removeItem('auth_user');
+      window.dispatchEvent(new Event('auth-changed'));
+      router.push('/login');
+    }
   };
 
   return (

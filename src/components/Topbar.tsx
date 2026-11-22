@@ -10,21 +10,25 @@ import NotificationDropdown from '@/components/notifications/NotificationDropdow
 export default function Topbar() {
   const router = useRouter();
   const { t, language, setLanguage } = useLanguage();
-  const [adminUser, setAdminUser] = useState<{name: string, role?: string, image?: string} | null>(null);
+  const [adminUser, setAdminUser] = useState<{name: string, role?: string, image?: string, employee?: { job?: { name?: string } }} | null>(null);
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const profileRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const userStr = localStorage.getItem('auth_user');
-      if (userStr) {
-        try {
-          setAdminUser(JSON.parse(userStr));
-        } catch (e) {
-          console.error(e);
+    const loadUser = () => {
+      if (typeof window !== 'undefined') {
+        const userStr = localStorage.getItem('auth_user');
+        if (userStr) {
+          try {
+            setAdminUser(JSON.parse(userStr));
+          } catch (e) {
+            console.error(e);
+          }
         }
       }
-    }
+    };
+
+    loadUser();
 
     const handleClickOutside = (event: MouseEvent) => {
       if (profileRef.current && !profileRef.current.contains(event.target as Node)) {
@@ -32,34 +36,39 @@ export default function Topbar() {
       }
     };
 
+    window.addEventListener('user-updated', loadUser);
+    window.addEventListener('auth-changed', loadUser);
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    return () => {
+      window.removeEventListener('user-updated', loadUser);
+      window.removeEventListener('auth-changed', loadUser);
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
   }, []);
 
   const getUserJobOrRole = () => {
     if (!adminUser) return t('general_manager');
     
     // 1. Prioritize employee job title from backend if available
-    if ((adminUser as any).employee?.job?.name) {
-       return (adminUser as any).employee.job.name;
+    if (adminUser.employee?.job?.name) {
+       return adminUser.employee.job.name;
     }
     
     // 2. Format role nicely
     if (adminUser.role === 'company_admin') {
        return language === 'ar' ? 'مدير الشركة' : 'Company Admin';
     }
+    if (adminUser.role === 'hr_manager') {
+       return language === 'ar' ? 'مدير الموارد البشرية' : 'HR Manager';
+    }
     if (adminUser.role === 'employee') {
        return language === 'ar' ? 'موظف' : 'Employee';
-    }
-    if (adminUser.role === 'super_admin') {
-       return language === 'ar' ? 'مدير النظام' : 'Super Admin';
     }
     
     return adminUser.role || t('general_manager');
   };
 
   const handleLogout = async () => {
-    // ... logout code ...
     const token = localStorage.getItem('auth_token');
     if (token) {
       try {
@@ -68,7 +77,8 @@ export default function Topbar() {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${token}`,
-            'Accept': 'application/json'
+            'Accept': 'application/json',
+            'Accept-Language': language
           }
         });
       } catch (e) {
@@ -78,6 +88,7 @@ export default function Topbar() {
     
     localStorage.removeItem('auth_token');
     localStorage.removeItem('auth_user');
+    window.dispatchEvent(new Event('auth-changed'));
     router.push('/login');
   };
 
@@ -117,6 +128,7 @@ export default function Topbar() {
               <span className="text-xs text-gray-500">{getUserJobOrRole()}</span>
             </div>
             {adminUser?.image ? (
+              // eslint-disable-next-line @next/next/no-img-element
               <img src={adminUser.image} alt={adminUser.name} className="w-10 h-10 rounded-xl shadow-sm object-cover border border-gray-100" />
             ) : (
               <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-100 to-purple-100 border border-indigo-50 flex items-center justify-center text-indigo-700 font-bold shadow-sm">

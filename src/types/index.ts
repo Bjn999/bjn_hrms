@@ -110,6 +110,9 @@ export interface Branch {
   email?: string;
   address?: string;
   active: number;
+  latitude?: number | null;
+  longitude?: number | null;
+  geofence_radius?: number;
   added_by?: number;
   updated_by?: number;
   created_at?: string;

@@ -35,6 +35,7 @@ export default function AttendanceMonthEmployeesPage() {
     'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
     'Accept': 'application/json',
     'Content-Type': 'application/json',
+    'Accept-Language': language,
   });
 
   const fetchData = async () => {
@@ -57,9 +58,11 @@ export default function AttendanceMonthEmployeesPage() {
   };
 
   useEffect(() => {
-    if (monthId) {
+    if (!monthId) return;
+    const timer = setTimeout(() => {
       fetchData();
-    }
+    }, 0);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [monthId]);
 

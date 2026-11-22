@@ -22,7 +22,6 @@ export default function VacationBalanceModal({
   const { language, t } = useLanguage();
   const { showToast } = useToast();
 
-  const [mounted, setMounted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const [form, setForm] = useState({
@@ -31,16 +30,14 @@ export default function VacationBalanceModal({
   });
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (isOpen && balance) {
+    if (!isOpen || !balance) return;
+    const timer = setTimeout(() => {
       setForm({
         carried_over_balance: balance.carried_over_balance?.toString() || '0',
         notes: balance.notes || '',
       });
-    }
+    }, 0);
+    return () => clearTimeout(timer);
   }, [isOpen, balance]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -72,14 +69,14 @@ export default function VacationBalanceModal({
       } else {
         showToast(data.message || t('error_occurred'), 'error');
       }
-    } catch (e: any) {
-      showToast(e.message || t('error_occurred'), 'error');
+    } catch (e: unknown) {
+      showToast(e instanceof Error ? e.message : t('error_occurred'), 'error');
     } finally {
       setSubmitting(false);
     }
   };
 
-  if (!mounted || !isOpen || !balance) return null;
+  if (!isOpen || !balance || typeof document === 'undefined') return null;
 
   return createPortal(
     <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 md:p-6 bg-slate-900/70 backdrop-blur-sm animate-fade-in">

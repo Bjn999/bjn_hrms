@@ -22,18 +22,15 @@ export default function RejectVacationModal({
   const { language, t } = useLanguage();
   const { showToast } = useToast();
 
-  const [mounted, setMounted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [rejectionReason, setRejectionReason] = useState('');
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (isOpen) {
+    if (!isOpen) return;
+    const timer = setTimeout(() => {
       setRejectionReason(language === 'ar' ? 'تم الرفض لظروف وضغط العمل' : 'Rejected due to current workload');
-    }
+    }, 0);
+    return () => clearTimeout(timer);
   }, [isOpen, language]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -66,14 +63,14 @@ export default function RejectVacationModal({
       } else {
         showToast(data.message || t('error_occurred'), 'error');
       }
-    } catch (e: any) {
-      showToast(e.message || t('error_occurred'), 'error');
+    } catch (e: unknown) {
+      showToast(e instanceof Error ? e.message : t('error_occurred'), 'error');
     } finally {
       setSubmitting(false);
     }
   };
 
-  if (!mounted || !isOpen || !request) return null;
+  if (!isOpen || !request || typeof document === 'undefined') return null;
 
   return createPortal(
     <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 md:p-6 bg-slate-900/70 backdrop-blur-sm animate-fade-in">

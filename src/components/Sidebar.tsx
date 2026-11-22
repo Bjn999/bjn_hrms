@@ -5,73 +5,86 @@ import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { usePermissions } from '@/hooks/usePermissions';
+import MobileAppDownloadModal from '@/components/common/MobileAppDownloadModal';
 
 export default function Sidebar() {
   const pathname = usePathname();
   const { t, language } = useLanguage();
   const { hasPermission, hasAnyPermission } = usePermissions();
   
-  const [adminUser, setAdminUser] = useState<{name: string, role?: string, image?: string} | null>(null);
+  const [adminUser, setAdminUser] = useState<{name: string, role?: string, image?: string, employee?: { job?: { name?: string } }} | null>(null);
   const [subWarning, setSubWarning] = useState<{
     is_expiring_soon: boolean;
     is_expired: boolean;
     days_remaining: number | null;
   } | null>(null);
+  const [isAppModalOpen, setIsAppModalOpen] = useState(false);
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const userStr = localStorage.getItem('auth_user');
-      if (userStr) {
-        try {
-          const parsed = JSON.parse(userStr);
-          setAdminUser(parsed);
+    const loadUserAndSubscription = () => {
+      if (typeof window !== 'undefined') {
+        const userStr = localStorage.getItem('auth_user');
+        if (userStr) {
+          try {
+            const parsed = JSON.parse(userStr);
+            setAdminUser(parsed);
 
-          if (parsed.role === 'company_admin') {
-            const token = localStorage.getItem('auth_token');
-            fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/admin/company-subscription`, {
-              headers: {
-                'Authorization': `Bearer ${token}`,
-                'Accept': 'application/json'
-              }
-            })
-            .then(res => res.json())
-            .then(data => {
-              if (data.status && data.data) {
-                if (data.data.is_expiring_soon || data.data.is_expired) {
-                  setSubWarning({
-                    is_expiring_soon: data.data.is_expiring_soon,
-                    is_expired: data.data.is_expired,
-                    days_remaining: data.data.days_remaining
-                  });
+            if (parsed.role === 'company_admin') {
+              const token = localStorage.getItem('auth_token');
+              fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/admin/company-subscription`, {
+                headers: {
+                  'Authorization': `Bearer ${token}`,
+                  'Accept': 'application/json',
+                  'Accept-Language': language
                 }
-              }
-            })
-            .catch(() => {});
+              })
+              .then(res => res.json())
+              .then(data => {
+                if (data.status && data.data) {
+                  if (data.data.is_expiring_soon || data.data.is_expired) {
+                    setSubWarning({
+                      is_expiring_soon: data.data.is_expiring_soon,
+                      is_expired: data.data.is_expired,
+                      days_remaining: data.data.days_remaining
+                    });
+                  }
+                }
+              })
+              .catch(() => {});
+            }
+          } catch (e) {
+            console.error(e);
           }
-        } catch (e) {
-          console.error(e);
         }
       }
-    }
-  }, []);
+    };
+
+    loadUserAndSubscription();
+    window.addEventListener('user-updated', loadUserAndSubscription);
+    window.addEventListener('auth-changed', loadUserAndSubscription);
+    return () => {
+      window.removeEventListener('user-updated', loadUserAndSubscription);
+      window.removeEventListener('auth-changed', loadUserAndSubscription);
+    };
+  }, [language]);
 
   const getUserJobOrRole = () => {
     if (!adminUser) return t('online');
     
     // 1. Prioritize employee job title from backend if available
-    if ((adminUser as any).employee?.job?.name) {
-       return (adminUser as any).employee.job.name;
+    if (adminUser.employee?.job?.name) {
+       return adminUser.employee.job.name;
     }
     
     // 2. Format role nicely
     if (adminUser.role === 'company_admin') {
        return language === 'ar' ? 'مدير الشركة' : 'Company Admin';
     }
+    if (adminUser.role === 'hr_manager') {
+       return language === 'ar' ? 'مدير الموارد البشرية' : 'HR Manager';
+    }
     if (adminUser.role === 'employee') {
        return language === 'ar' ? 'موظف' : 'Employee';
-    }
-    if (adminUser.role === 'super_admin') {
-       return language === 'ar' ? 'مدير النظام' : 'Super Admin';
     }
     
     return adminUser.role || t('online');
@@ -528,6 +541,22 @@ export default function Sidebar() {
           </svg>
           <span className="font-medium mx-2">{adminUser?.role === 'company_admin' ? (language === 'ar' ? 'إعدادات الشركة والحساب' : 'Settings & Account') : (language === 'ar' ? 'الملف الشخصي والحساب' : 'Profile & Account')}</span>
         </Link>
+
+        {/* Mobile App Download Modal Trigger */}
+        <button
+          type="button"
+          onClick={() => setIsAppModalOpen(true)}
+          className="w-full group flex items-center px-4 py-3 mt-2 rounded-2xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/20 hover:border-emerald-500/40 text-emerald-300 transition-all duration-300 cursor-pointer text-start"
+          title={language === 'ar' ? 'تحميل تطبيق الهاتف' : 'Download Mobile App'}
+        >
+          <svg className="w-5 h-5 ml-3 text-emerald-400 shrink-0 group-hover:scale-110 transition-transform" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-1.0004 0-.5518.4482-1.0004.9993-1.0004.5518 0 1.0004.4486 1.0004 1.0004 0 .5518-.4486 1.0004-1.0004 1.0004m-11.046 0c-.5518 0-1.0004-.4486-1.0004-1.0004 0-.5518.4486-1.0004 1.0004-1.0004.5511 0 .9993.4486.9993 1.0004 0 .5518-.4482 1.0004-.9993 1.0004m11.4045-6.02l1.9973-3.4592a.416.416 0 00-.1521-.5676.416.416 0 00-.5676.1521l-2.0223 3.503C15.5902 8.4116 13.8533 8.125 12 8.125c-1.8533 0-3.5902.2866-5.1368.8247L4.8409 5.4467a.4161.4161 0 00-.5676-.1521.4157.4157 0 00-.1521.5676l1.9973 3.4592C2.6889 11.1867.3438 14.6581.3438 18.7247h23.3125c0-4.0666-2.3452-7.538-5.7758-9.4033z"/>
+          </svg>
+          <span className="font-semibold text-xs mx-2 truncate">{language === 'ar' ? 'تطبيق الهاتف المحمول' : 'Mobile App'}</span>
+          <svg className="w-4 h-4 mr-auto text-emerald-400 rtl:rotate-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+        </button>
       </nav>
 
       {/* Footer Profile Area */}
@@ -535,6 +564,7 @@ export default function Sidebar() {
         <div className="flex items-center justify-between px-2">
           <Link href="/portal/settings?tab=account" className="flex items-center gap-3 overflow-hidden group hover:opacity-90 transition-opacity">
             {adminUser?.image ? (
+              // eslint-disable-next-line @next/next/no-img-element
               <img src={adminUser.image} alt={adminUser.name} className="w-9 h-9 rounded-full shadow-lg object-cover shrink-0 ring-2 ring-transparent group-hover:ring-indigo-500/50 transition-all" />
             ) : (
               <div className="w-9 h-9 rounded-full bg-gradient-to-br from-emerald-400 to-cyan-500 flex items-center justify-center shadow-lg shrink-0 ring-2 ring-transparent group-hover:ring-indigo-500/50 transition-all">
@@ -601,6 +631,11 @@ export default function Sidebar() {
         </div>
       </div>
 
+      {/* Mobile App Download Modal */}
+      <MobileAppDownloadModal
+        isOpen={isAppModalOpen}
+        onClose={() => setIsAppModalOpen(false)}
+      />
     </div>
   );
 }

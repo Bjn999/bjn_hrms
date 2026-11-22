@@ -1,10 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import { useState, useEffect, useCallback } from 'react';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useToast } from '@/contexts/ToastContext';
+import CompanySubscriptionModal from '@/components/super-admin/CompanySubscriptionModal';
 
 interface Subscription {
   id: number;
@@ -68,7 +69,6 @@ interface CompanyData {
 
 export default function CompanyDetailsPage() {
   const params = useParams();
-  const router = useRouter();
   const companyId = params?.id as string;
   const { language, t } = useLanguage();
   const { showToast } = useToast();
@@ -110,14 +110,7 @@ export default function CompanyDetailsPage() {
   };
 
 
-  useEffect(() => {
-
-    if (companyId) {
-      fetchCompanyDetails();
-    }
-  }, [companyId]);
-
-  const fetchCompanyDetails = async () => {
+  const fetchCompanyDetails = useCallback(async () => {
     try {
       const token = localStorage.getItem('auth_token');
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/super-admin/companies/${companyId}/details`, {
@@ -140,7 +133,15 @@ export default function CompanyDetailsPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [companyId, language, showToast]);
+
+  useEffect(() => {
+    if (!companyId) return;
+    const timer = setTimeout(() => {
+      fetchCompanyDetails();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [companyId, fetchCompanyDetails]);
 
   const openNewSubModal = () => {
     const defaultPlan = data?.available_plans?.[0];
@@ -170,7 +171,7 @@ export default function CompanyDetailsPage() {
     }
   };
 
-  const handleBillingCycleChange = (cycle: any) => {
+  const handleBillingCycleChange = (cycle: 'monthly' | 'yearly' | 'lifetime' | 'free' | 'custom') => {
     const selected = data?.available_plans?.find(p => String(p.id) === subForm.plan_id);
     let newPrice = subForm.price;
     if (selected) {
@@ -210,8 +211,8 @@ export default function CompanyDetailsPage() {
       } else {
         showToast(resData.message || 'Error occurred', 'error');
       }
-    } catch (err: any) {
-      showToast(err.message || 'Error', 'error');
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Error', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -238,8 +239,8 @@ export default function CompanyDetailsPage() {
       } else {
         showToast(resData.message || 'Error', 'error');
       }
-    } catch (err: any) {
-      showToast(err.message || 'Error', 'error');
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Error', 'error');
     }
   };
 
@@ -505,135 +506,18 @@ export default function CompanyDetailsPage() {
         </div>
       </div>
 
-      {/* Modal: Add/Renew Subscription */}
-      {isSubModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
-          <div className="bg-slate-800 border border-slate-700 rounded-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto shadow-2xl">
-            <div className="p-6 border-b border-slate-700 flex items-center justify-between">
-              <div>
-                <h3 className="text-xl font-bold text-white">{t('change_subscription_title')}</h3>
-                <p className="text-slate-400 text-xs mt-0.5">{company.company_name}</p>
-              </div>
-              <button onClick={() => setIsSubModalOpen(false)} className="text-slate-400 hover:text-white">
-                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-              </button>
-            </div>
-
-            <form onSubmit={handleSubSubmit} className="p-6 space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">{t('plan_name')} *</label>
-                <select
-                  required
-                  value={subForm.plan_id}
-                  onChange={(e) => handlePlanChangeInForm(e.target.value)}
-                  className="w-full px-4 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-blue-500 text-sm"
-                >
-                  <option value="">{language === 'ar' ? 'اختر الباقة...' : 'Select Plan...'}</option>
-                  {data.available_plans.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} ({p.max_users >= 999999 ? t('unlimited') : `${p.max_users} ${t('users_label')}`} - ${p.price_monthly}/mo)
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">{t('billing_cycle')} *</label>
-                  <select
-                    value={subForm.billing_cycle}
-                    onChange={(e) => handleBillingCycleChange(e.target.value)}
-                    className="w-full px-4 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-blue-500 text-sm"
-                  >
-                    <option value="monthly">{t('cycle_monthly')}</option>
-                    <option value="yearly">{t('cycle_yearly')}</option>
-                    <option value="free">{t('cycle_free')}</option>
-                    <option value="lifetime">{t('cycle_lifetime')}</option>
-                    <option value="custom">{t('cycle_custom')}</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">{t('amount')} ($) *</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    required
-                    value={subForm.price}
-                    onChange={(e) => setSubForm({ ...subForm, price: parseFloat(e.target.value) || 0 })}
-                    className="w-full px-4 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-blue-500 text-sm"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">{t('start_date')} *</label>
-                  <input
-                    type="date"
-                    required
-                    value={subForm.start_date}
-                    onChange={(e) => setSubForm({ ...subForm, start_date: e.target.value })}
-                    className="w-full px-4 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-blue-500 text-sm"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-300 mb-1.5">{t('end_date')}</label>
-                  <input
-                    type="date"
-                    value={subForm.end_date}
-                    onChange={(e) => setSubForm({ ...subForm, end_date: e.target.value })}
-                    className="w-full px-4 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-blue-500 text-sm"
-                  />
-                  <p className="text-[11px] text-slate-500 mt-1">{t('no_end_date')}</p>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">{t('status')} *</label>
-                <select
-                  value={subForm.status}
-                  onChange={(e) => setSubForm({ ...subForm, status: e.target.value as any })}
-                  className="w-full px-4 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-blue-500 text-sm"
-                >
-                  <option value="active">{t('sub_status_active')}</option>
-                  <option value="trial">{t('sub_status_trial')}</option>
-                  <option value="expired">{t('sub_status_expired')}</option>
-                  <option value="canceled">{t('sub_status_canceled')}</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-300 mb-1.5">{t('notes')}</label>
-                <textarea
-                  rows={2}
-                  value={subForm.notes}
-                  onChange={(e) => setSubForm({ ...subForm, notes: e.target.value })}
-                  placeholder="ملاحظات حول سبب الترقية أو تفاصيل الفاتورة..."
-                  className="w-full px-4 py-2.5 bg-slate-900 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-blue-500 text-sm"
-                ></textarea>
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-6 border-t border-slate-700">
-                <button
-                  type="button"
-                  onClick={() => setIsSubModalOpen(false)}
-                  className="px-4 py-2 bg-slate-700 hover:bg-slate-600 text-white rounded-xl text-sm transition-all"
-                >
-                  {t('cancel')}
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="px-6 py-2 bg-blue-600 hover:bg-blue-500 text-white font-medium rounded-xl text-sm transition-all disabled:opacity-50"
-                >
-                  {submitting ? t('saving') : t('save')}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <CompanySubscriptionModal
+        isOpen={isSubModalOpen}
+        companyName={company.company_name}
+        availablePlans={data.available_plans}
+        subForm={subForm}
+        setSubForm={setSubForm}
+        submitting={submitting}
+        onClose={() => setIsSubModalOpen(false)}
+        onSubmit={handleSubSubmit}
+        onPlanChange={handlePlanChangeInForm}
+        onBillingCycleChange={handleBillingCycleChange}
+      />
     </div>
   );
 }

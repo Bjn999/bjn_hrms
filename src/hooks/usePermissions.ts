@@ -37,14 +37,23 @@ export function usePermissions() {
   }, []);
 
   useEffect(() => {
-    loadPermissions();
+    const timer = setTimeout(() => {
+      loadPermissions();
+    }, 0);
 
     const handleStorageChange = () => {
       loadPermissions();
     };
 
     window.addEventListener('storage', handleStorageChange);
-    return () => window.removeEventListener('storage', handleStorageChange);
+    window.addEventListener('user-updated', handleStorageChange);
+    window.addEventListener('auth-changed', handleStorageChange);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('user-updated', handleStorageChange);
+      window.removeEventListener('auth-changed', handleStorageChange);
+    };
   }, [loadPermissions]);
 
   const hasPermission = useCallback((key: string): boolean => {

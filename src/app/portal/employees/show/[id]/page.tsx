@@ -326,6 +326,7 @@ export default function ShowEmployeePage() {
       <div className="flex justify-between items-center mb-8">
         <div className="flex items-center gap-4">
           {data.emp_photo ? (
+            // eslint-disable-next-line @next/next/no-img-element
             <img src={`${process.env.NEXT_PUBLIC_UPLOAD_URL || ''}/${data.emp_photo}`} alt={data.emp_name} className="w-16 h-16 rounded-2xl object-cover shadow-lg shadow-indigo-200 border-2 border-white" />
           ) : (
             <div className="w-16 h-16 rounded-2xl bg-indigo-600 flex items-center justify-center text-white text-2xl font-black shadow-lg shadow-indigo-200">

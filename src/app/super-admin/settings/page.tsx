@@ -5,13 +5,20 @@ import { useLanguage } from '@/contexts/LanguageContext';
 
 export default function SuperAdminSettings() {
   const { language } = useLanguage();
-  const [user, setUser] = useState<any>(null);
+  const [user, setUser] = useState<{ name?: string; username?: string; email?: string; role?: string; created_at?: string } | null>(null);
 
   useEffect(() => {
-    const userStr = localStorage.getItem('auth_user');
-    if (userStr) {
-      setUser(JSON.parse(userStr));
-    }
+    const timer = setTimeout(() => {
+      const userStr = localStorage.getItem('auth_user');
+      if (userStr) {
+        try {
+          setUser(JSON.parse(userStr));
+        } catch {
+          // ignore
+        }
+      }
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   if (!user) return null;
@@ -58,7 +65,7 @@ export default function SuperAdminSettings() {
           <div>
             <label className="block text-sm font-medium text-slate-400 mb-2">{language === 'ar' ? 'تاريخ التسجيل' : 'Registration Date'}</label>
             <div className="px-4 py-3 bg-slate-900 border border-slate-700 rounded-xl text-white font-medium text-slate-300">
-              {new Date(user.created_at).toLocaleDateString(language === 'ar' ? 'ar-EG' : 'en-US')}
+              {user.created_at ? new Date(user.created_at).toLocaleDateString(language === 'ar' ? 'ar-EG' : 'en-US') : '-'}
             </div>
           </div>
         </div>

@@ -2,6 +2,11 @@
 
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import { translations, Language, TranslationKey } from '../i18n/translations';
+import { installGlobalFetchInterceptor } from '../utils/api';
+
+if (typeof window !== 'undefined') {
+  installGlobalFetchInterceptor();
+}
 
 type LanguageContextType = {
   language: Language;

@@ -27,16 +27,19 @@ export default function AccessDenied({
   const [isClient, setIsClient] = useState(false);
 
   useEffect(() => {
-    setIsClient(true);
-    try {
-      const authUserStr = localStorage.getItem('auth_user');
-      if (authUserStr) {
-        const user = JSON.parse(authUserStr);
-        setUserRole(user?.role || null);
+    const timer = setTimeout(() => {
+      setIsClient(true);
+      try {
+        const authUserStr = localStorage.getItem('auth_user');
+        if (authUserStr) {
+          const user = JSON.parse(authUserStr);
+          setUserRole(user?.role || null);
+        }
+      } catch {
+        setUserRole(null);
       }
-    } catch {
-      setUserRole(null);
-    }
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   const getDashboardUrl = () => {

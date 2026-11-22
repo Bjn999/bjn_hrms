@@ -1,15 +1,43 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useToast } from '@/contexts/ToastContext';
+import CompanyFormModal from '@/components/super-admin/CompanyFormModal';
 
+interface CompanySubscriptionSummary {
+  status?: string;
+  billing_cycle?: string;
+  price?: number;
+  end_date?: string | null;
+  plan?: {
+    id?: number;
+    name?: string;
+    slug?: string;
+    price_monthly?: number;
+    max_users?: number;
+  };
+}
+
+interface CompanyListItem {
+  id: number;
+  company_name: string;
+  company_code?: string;
+  domain?: string;
+  is_active?: boolean | number;
+  users_count?: number;
+  active_users_count?: number;
+  employees_count?: number;
+  created_at?: string;
+  current_subscription?: CompanySubscriptionSummary | null;
+  latest_subscription?: CompanySubscriptionSummary | null;
+}
 
 export default function CompaniesPage() {
   const { language, t } = useLanguage();
   const { showToast } = useToast();
-  const [companies, setCompanies] = useState<any[]>([]);
+  const [companies, setCompanies] = useState<CompanyListItem[]>([]);
   const [loading, setLoading] = useState(true);
   
   // Modal state
@@ -29,17 +57,14 @@ export default function CompaniesPage() {
     admin_password: '',
   });
 
-  useEffect(() => {
-    fetchCompanies();
-  }, []);
-
-  const fetchCompanies = async () => {
+  const fetchCompanies = useCallback(async () => {
     try {
       const token = localStorage.getItem('auth_token');
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/super-admin/companies`, {
         headers: {
           'Authorization': `Bearer ${token}`,
-          'Accept': 'application/json'
+          'Accept': 'application/json',
+          'Accept-Language': language
         }
       });
       const data = await res.json();
@@ -52,7 +77,14 @@ export default function CompaniesPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [language, showToast]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchCompanies();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [fetchCompanies]);
 
   const openAddModal = () => {
     setEditingId(null);
@@ -69,7 +101,7 @@ export default function CompaniesPage() {
     setIsModalOpen(true);
   };
 
-  const openEditModal = (company: any) => {
+  const openEditModal = (company: CompanyListItem) => {
     setEditingId(company.id);
     setFormData({
       company_name: company.company_name || '',
@@ -106,7 +138,8 @@ export default function CompaniesPage() {
         headers: {
           'Authorization': `Bearer ${token}`,
           'Content-Type': 'application/json',
-          'Accept': 'application/json'
+          'Accept': 'application/json',
+          'Accept-Language': language
         },
         body: JSON.stringify(formData)
       });
@@ -132,7 +165,7 @@ export default function CompaniesPage() {
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'active_sub' | 'expired_sub' | 'free_sub'>('all');
 
-  const getCompanySubscriptionDetails = (company: any) => {
+  const getCompanySubscriptionDetails = (company: CompanyListItem) => {
     const sub = company.current_subscription || company.latest_subscription;
     const isFree = !sub || sub.plan?.slug === 'free' || sub.billing_cycle === 'free' || (sub.price === 0 && (!sub.plan || sub.plan.price_monthly === 0));
     const isExpired = sub ? (sub.status === 'expired' || (sub.end_date && new Date(sub.end_date) < new Date())) : false;
@@ -184,7 +217,7 @@ export default function CompaniesPage() {
     return true;
   });
 
-  const renderSubscriptionBadge = (company: any) => {
+  const renderSubscriptionBadge = (company: CompanyListItem) => {
     const { subStatus, isFree } = getCompanySubscriptionDetails(company);
 
     if (subStatus === 'free' || isFree) {
@@ -392,7 +425,7 @@ export default function CompaniesPage() {
                           <span>{isUnlimited ? '∞' : maxUsers} {t('users_label')}</span>
                         </div>
                       </td>
-                      <td className="px-6 py-4 text-slate-400 text-xs">{new Date(company.created_at).toLocaleDateString()}</td>
+                      <td className="px-6 py-4 text-slate-400 text-xs">{company.created_at ? new Date(company.created_at).toLocaleDateString() : '-'}</td>
                       <td className="px-6 py-4">
                         <span className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-medium ${company.is_active ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'}`}>
                           {company.is_active ? (language === 'ar' ? 'نشط' : 'Active') : (language === 'ar' ? 'معطل' : 'Disabled')}
@@ -426,144 +459,15 @@ export default function CompaniesPage() {
         </div>
       </div>
 
-      {/* Modal */}
-      {isModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-900/80 backdrop-blur-sm" onClick={closeModal}></div>
-          <div className="relative bg-slate-800 rounded-2xl border border-slate-700 shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-            <div className="p-6 border-b border-slate-700 flex items-center justify-between sticky top-0 bg-slate-800 z-10">
-              <h2 className="text-2xl font-bold text-white">
-                {editingId ? (language === 'ar' ? 'تعديل شركة' : 'Edit Company') : (language === 'ar' ? 'إضافة شركة جديدة' : 'Add New Company')}
-              </h2>
-              <button onClick={closeModal} className="text-slate-400 hover:text-white transition-colors">
-                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-              </button>
-            </div>
-            
-            <form onSubmit={handleSubmit} className="p-6 space-y-6">
-              {/* Company Information */}
-              <div>
-                <h3 className="text-lg font-semibold text-blue-400 mb-4 pb-2 border-b border-slate-700/50">
-                  {language === 'ar' ? 'بيانات الشركة' : 'Company Details'}
-                </h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-slate-300 mb-1.5">{language === 'ar' ? 'اسم الشركة *' : 'Company Name *'}</label>
-                    <input
-                      type="text"
-                      required
-                      value={formData.company_name}
-                      onChange={(e) => setFormData({...formData, company_name: e.target.value})}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 transition-colors"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-medium text-slate-300 mb-1.5">{language === 'ar' ? 'النطاق (Domain)' : 'Domain'}</label>
-                    <input
-                      type="text"
-                      value={formData.domain}
-                      onChange={(e) => setFormData({...formData, domain: e.target.value})}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 transition-colors"
-                      placeholder="e.g. company.example.com"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-slate-300 mb-1.5">{language === 'ar' ? 'حالة الشركة' : 'Company Status'}</label>
-                    <select
-                      value={formData.is_active}
-                      onChange={(e) => setFormData({...formData, is_active: parseInt(e.target.value)})}
-                      className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 transition-colors"
-                    >
-                      <option value={1}>{language === 'ar' ? 'نشط' : 'Active'}</option>
-                      <option value={0}>{language === 'ar' ? 'غير نشط' : 'Inactive'}</option>
-                    </select>
-                  </div>
-                </div>
-              </div>
-
-              {/* Admin Information (Only on Create) */}
-              {!editingId && (
-                <div>
-                  <h3 className="text-lg font-semibold text-emerald-400 mb-4 pb-2 border-b border-slate-700/50 mt-4">
-                    {language === 'ar' ? 'بيانات مدير الشركة (Admin)' : 'Company Admin Details'}
-                  </h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-sm font-medium text-slate-300 mb-1.5">{language === 'ar' ? 'الاسم الكامل *' : 'Full Name *'}</label>
-                      <input
-                        type="text"
-                        required={!editingId}
-                        value={formData.admin_name}
-                        onChange={(e) => setFormData({...formData, admin_name: e.target.value})}
-                        className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 transition-colors"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-slate-300 mb-1.5">{language === 'ar' ? 'اسم المستخدم (للدخول) *' : 'Username (for login) *'}</label>
-                      <input
-                        type="text"
-                        required={!editingId}
-                        value={formData.auth_username}
-                        onChange={(e) => setFormData({...formData, auth_username: e.target.value})}
-                        className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 transition-colors"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-slate-300 mb-1.5">{language === 'ar' ? 'البريد الإلكتروني *' : 'Email Address *'}</label>
-                      <input
-                        type="email"
-                        required={!editingId}
-                        value={formData.admin_email}
-                        onChange={(e) => setFormData({...formData, admin_email: e.target.value})}
-                        className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 transition-colors"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-sm font-medium text-slate-300 mb-1.5">{language === 'ar' ? 'كلمة المرور *' : 'Password *'}</label>
-                      <input
-                        type="password"
-                        required={!editingId}
-                        minLength={6}
-                        value={formData.admin_password}
-                        onChange={(e) => setFormData({...formData, admin_password: e.target.value})}
-                        className="w-full bg-slate-900 border border-slate-700 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 transition-colors"
-                      />
-                    </div>
-                  </div>
-                  <div className="mt-4 p-4 bg-blue-500/10 border border-blue-500/20 rounded-xl">
-                    <p className="text-sm text-blue-300 flex items-start gap-2">
-                      <svg className="w-5 h-5 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
-                      {language === 'ar' 
-                        ? 'سيتم إنشاء حساب مدير لهذه الشركة بهذه البيانات، وسيتم إنشاء نظام حضور وانصراف (Area) لها في BioTime تلقائياً.' 
-                        : 'An admin account will be created with these credentials, and a corresponding BioTime Area will be created automatically.'}
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              <div className="flex justify-end gap-3 pt-6 border-t border-slate-700">
-                <button
-                  type="button"
-                  onClick={closeModal}
-                  disabled={submitting}
-                  className="px-6 py-2.5 rounded-xl font-medium text-slate-300 hover:bg-slate-700 transition-colors disabled:opacity-50"
-                >
-                  {language === 'ar' ? 'إلغاء' : 'Cancel'}
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-xl font-medium transition-colors shadow-lg shadow-blue-500/30 flex items-center gap-2 disabled:opacity-50"
-                >
-                  {submitting && <span className="inline-block w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>}
-                  {language === 'ar' ? 'حفظ البيانات' : 'Save Details'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <CompanyFormModal
+        isOpen={isModalOpen}
+        editingId={editingId}
+        formData={formData}
+        setFormData={setFormData}
+        submitting={submitting}
+        onClose={closeModal}
+        onSubmit={handleSubmit}
+      />
     </div>
   );
 }

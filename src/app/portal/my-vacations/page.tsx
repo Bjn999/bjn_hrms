@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useToast } from '@/contexts/ToastContext';
 import { useConfirm } from '@/contexts/ConfirmContext';
@@ -12,8 +12,7 @@ export default function MyVacationsPage() {
   const { showToast } = useToast();
   const { confirm } = useConfirm();
 
-  const [mounted, setMounted] = useState(false);
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [currentUser, setCurrentUser] = useState<{ id?: number; name?: string; [key: string]: unknown } | null>(null);
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
 
@@ -25,18 +24,22 @@ export default function MyVacationsPage() {
   const [statusFilter, setStatusFilter] = useState<string>('all');
 
   useEffect(() => {
-    setMounted(true);
-    if (typeof window !== 'undefined') {
-      const userStr = localStorage.getItem('auth_user');
-      if (userStr) {
-        try {
-          setCurrentUser(JSON.parse(userStr));
-        } catch (e) {}
+    const timer = setTimeout(() => {
+      if (typeof window !== 'undefined') {
+        const userStr = localStorage.getItem('auth_user');
+        if (userStr) {
+          try {
+            setCurrentUser(JSON.parse(userStr));
+          } catch {
+            // ignore
+          }
+        }
       }
-    }
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     setLoading(true);
     const token = localStorage.getItem('auth_token');
     const headers = {
@@ -62,17 +65,20 @@ export default function MyVacationsPage() {
           setBalance(reqData.balance);
         }
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      showToast(err.message || t('error_occurred'), 'error');
+      showToast(err instanceof Error ? err.message : t('error_occurred'), 'error');
     } finally {
       setLoading(false);
     }
-  };
+  }, [language, showToast, t]);
 
   useEffect(() => {
-    fetchData();
-  }, [language]);
+    const timer = setTimeout(() => {
+      fetchData();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [fetchData]);
 
   // Handle Cancel Request
   const handleCancelRequest = async (id: number) => {
@@ -101,8 +107,8 @@ export default function MyVacationsPage() {
       } else {
         showToast(data.message || t('error_occurred'), 'error');
       }
-    } catch (e: any) {
-      showToast(e.message, 'error');
+    } catch (e: unknown) {
+      showToast(e instanceof Error ? e.message : t('error_occurred'), 'error');
     } finally {
       setActionLoading(false);
     }

@@ -4,11 +4,11 @@ import Pusher from 'pusher-js';
 declare global {
   interface Window {
     Pusher: typeof Pusher;
-    Echo: Echo<any> | undefined;
+    Echo: Echo<'reverb'> | undefined;
   }
 }
 
-let echoInstance: Echo<any> | null = null;
+let echoInstance: Echo<'reverb'> | null = null;
 let currentToken: string | null = null;
 
 export type EchoConnectionState = 'connecting' | 'connected' | 'unavailable' | 'failed' | 'disconnected' | 'idle';
@@ -16,7 +16,7 @@ export type EchoConnectionState = 'connecting' | 'connected' | 'unavailable' | '
 /**
  * Get or initialize singleton Echo instance configured for Laravel Reverb.
  */
-export function getEchoInstance(): Echo<any> | null {
+export function getEchoInstance(): Echo<'reverb'> | null {
   if (typeof window === 'undefined') return null;
 
   const token = localStorage.getItem('auth_token');

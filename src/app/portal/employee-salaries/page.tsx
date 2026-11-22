@@ -19,7 +19,7 @@ export default function EmployeeSalariesPage() {
   const [filterYear, setFilterYear] = useState('all');
 
   const token = () => localStorage.getItem('auth_token');
-  const headers = { 'Authorization': `Bearer ${token()}`, 'Accept': 'application/json' };
+  const headers = { 'Authorization': `Bearer ${token()}`, 'Accept': 'application/json', 'Accept-Language': language };
 
   const fetchData = async () => {
     setLoading(true);
@@ -32,7 +32,7 @@ export default function EmployeeSalariesPage() {
         setFinanceYears(result.finance_years || []);
       }
     } catch {
-      showToast('حدث خطأ في الاتصال', 'error');
+      showToast(t('conn_error'), 'error');
     } finally {
       setLoading(false);
     }
@@ -52,8 +52,14 @@ export default function EmployeeSalariesPage() {
       5: 'مايو', 6: 'يونيو', 7: 'يوليو', 8: 'أغسطس',
       9: 'سبتمبر', 10: 'أكتوبر', 11: 'نوفمبر', 12: 'ديسمبر'
     };
+    const monthsEn: Record<number, string> = {
+      1: 'January', 2: 'February', 3: 'March', 4: 'April',
+      5: 'May', 6: 'June', 7: 'July', 8: 'August',
+      9: 'September', 10: 'October', 11: 'November', 12: 'December'
+    };
     const mid = item.month_id;
-    return (mid !== undefined ? monthsAr[mid] : '') || mid || '';
+    const map = language === 'ar' ? monthsAr : monthsEn;
+    return (mid !== undefined ? map[mid] : '') || mid || '';
   };
 
   if (loading && data.length === 0) return <LoadingScreen />;

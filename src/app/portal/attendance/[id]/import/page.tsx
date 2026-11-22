@@ -1,13 +1,12 @@
 'use client';
 
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import * as XLSX from 'xlsx';
 import LoadingScreen from '@/components/ui/LoadingScreen';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useToast } from '@/contexts/ToastContext';
-import { FinanceMonth, Employee } from '@/types';
+import { FinanceMonth } from '@/types';
 import { TranslationKey } from '@/i18n/translations';
 
 interface ParsedRecord {
@@ -33,25 +32,23 @@ export default function AttendanceImportPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [financeMonth, setFinanceMonth] = useState<FinanceMonth | null>(null);
-  const [employees, setEmployees] = useState<Employee[]>([]);
   const [parsedRecords, setParsedRecords] = useState<ParsedRecord[]>([]);
   const [dragActive, setDragActive] = useState(false);
   const [hasHeader, setHasHeader] = useState<boolean>(true);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const headers = () => ({
-    'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
-    'Accept': 'application/json',
-    'Content-Type': 'application/json',
-  });
-
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     try {
-      const res = await fetch(`${API}/attendances/${monthId}`, { headers: headers() });
+      const res = await fetch(`${API}/attendances/${monthId}`, {
+        headers: {
+          'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
+          'Accept': 'application/json',
+          'Content-Type': 'application/json',
+        },
+      });
       const result = await res.json();
       if (result.status) {
-        setEmployees(result.employees || []);
         setFinanceMonth(result.finance_month);
       } else {
         showToast(result.message, 'error');
@@ -61,12 +58,14 @@ export default function AttendanceImportPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [monthId, showToast, t]);
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    fetchData();
-  }, [monthId]);
+    const timer = setTimeout(() => {
+      fetchData();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [fetchData]);
 
 
   const handleDrag = (e: React.DragEvent) => {
@@ -192,40 +191,25 @@ export default function AttendanceImportPage() {
   };
 
   const downloadTemplate = () => {
-    // Generate simple sample Excel template matching the 4-column layout exactly
-    const templateData = [
-      {
-        'كود الشركة': 1,
-        'كود الموظف': 1001,
-        'وقت وتاريخ الحركة': '2026-07-01 08:00:00',
-        'نوع الحركة (حضور او انصراف)': 'حضور'
-      },
-      {
-        'كود الشركة': 1,
-        'كود الموظف': 1001,
-        'وقت وتاريخ الحركة': '2026-07-01 17:00:00',
-        'نوع الحركة (حضور او انصراف)': 'انصراف'
-      },
-      {
-        'كود الشركة': 1,
-        'كود الموظف': 1002,
-        'وقت وتاريخ الحركة': '2026-07-01 08:15:00',
-        'نوع الحركة (حضور او انصراف)': 'حضور'
-      },
-      {
-        'كود الشركة': 1,
-        'كود الموظف': 1002,
-        'وقت وتاريخ الحركة': '2026-07-01 17:05:00',
-        'نوع الحركة (حضور او انصراف)': 'انصراف'
-      }
+    // Generate UTF-8 BOM CSV sample template matching the 4-column layout (opens natively in Excel with Arabic support)
+    const rows = [
+      ['كود الشركة', 'كود الموظف', 'وقت وتاريخ الحركة', 'نوع الحركة (حضور او انصراف)'],
+      ['1', '1001', '2026-07-01 08:00:00', 'حضور'],
+      ['1', '1001', '2026-07-01 17:00:00', 'انصراف'],
+      ['1', '1002', '2026-07-01 08:15:00', 'حضور'],
+      ['1', '1002', '2026-07-01 17:05:00', 'انصراف'],
     ];
 
-    const worksheet = XLSX.utils.json_to_sheet(templateData);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, 'سجل البصمات النموذج');
-    
-    // Generate buffer and trigger download
-    XLSX.writeFile(workbook, 'نموذج_ملف_البصمة.xlsx');
+    const csvContent = '\uFEFF' + rows.map(row => row.join(',')).join('\r\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', 'نموذج_ملف_البصمة.csv');
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
     showToast('تم تحميل ملف النموذج الاسترشادي', 'success');
   };
 

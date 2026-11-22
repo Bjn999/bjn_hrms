@@ -22,7 +22,6 @@ export default function VacationTypeModal({
   const { language, t } = useLanguage();
   const { showToast } = useToast();
 
-  const [mounted, setMounted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const [form, setForm] = useState({
@@ -36,11 +35,8 @@ export default function VacationTypeModal({
   });
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (isOpen) {
+    if (!isOpen) return;
+    const timer = setTimeout(() => {
       if (editingType) {
         setForm({
           name: editingType.name,
@@ -62,7 +58,8 @@ export default function VacationTypeModal({
           active: '1',
         });
       }
-    }
+    }, 0);
+    return () => clearTimeout(timer);
   }, [isOpen, editingType]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -101,14 +98,14 @@ export default function VacationTypeModal({
       } else {
         showToast(data.message || t('error_occurred'), 'error');
       }
-    } catch (e: any) {
-      showToast(e.message || t('error_occurred'), 'error');
+    } catch (e: unknown) {
+      showToast(e instanceof Error ? e.message : t('error_occurred'), 'error');
     } finally {
       setSubmitting(false);
     }
   };
 
-  if (!mounted || !isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
   return createPortal(
     <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 md:p-6 bg-slate-900/70 backdrop-blur-sm animate-fade-in">

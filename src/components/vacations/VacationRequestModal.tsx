@@ -13,7 +13,7 @@ interface VacationRequestModalProps {
   types: VacationType[];
   isManager?: boolean;
   employees?: Employee[];
-  currentUser?: any;
+  currentUser?: { id?: number; name?: string; employee_id?: number | string; employee?: { employee_code?: string | number }; [key: string]: unknown } | null;
   currentEmployeeBalance?: EmployeeVacationBalance | null;
 }
 
@@ -30,7 +30,6 @@ export default function VacationRequestModal({
   const { language, t } = useLanguage();
   const { showToast } = useToast();
 
-  const [mounted, setMounted] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const [form, setForm] = useState({
@@ -43,11 +42,8 @@ export default function VacationRequestModal({
   const [attachmentFile, setAttachmentFile] = useState<File | null>(null);
 
   useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (isOpen) {
+    if (!isOpen) return;
+    const timer = setTimeout(() => {
       const activeTypes = types.filter(t => t.active);
       setForm({
         employee_id: '',
@@ -57,7 +53,8 @@ export default function VacationRequestModal({
         reason: '',
       });
       setAttachmentFile(null);
-    }
+    }, 0);
+    return () => clearTimeout(timer);
   }, [isOpen, types]);
 
   // Dynamic calculation of requested days
@@ -74,11 +71,6 @@ export default function VacationRequestModal({
     if (!form.vacation_type_id) return null;
     return types.find(t => t.id.toString() === form.vacation_type_id.toString());
   }, [form.vacation_type_id, types]);
-
-  const selectedEmployee = useMemo(() => {
-    if (!form.employee_id) return null;
-    return employees.find(e => e.id?.toString() === form.employee_id.toString());
-  }, [form.employee_id, employees]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -124,14 +116,14 @@ export default function VacationRequestModal({
       } else {
         showToast(data.message || t('error_occurred'), 'error');
       }
-    } catch (e: any) {
-      showToast(e.message || t('error_occurred'), 'error');
+    } catch (e: unknown) {
+      showToast(e instanceof Error ? e.message : t('error_occurred'), 'error');
     } finally {
       setSubmitting(false);
     }
   };
 
-  if (!mounted || !isOpen) return null;
+  if (!isOpen || typeof document === 'undefined') return null;
 
   return createPortal(
     <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 md:p-6 bg-slate-900/70 backdrop-blur-sm animate-fade-in">

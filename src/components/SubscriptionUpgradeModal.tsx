@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useToast } from '@/contexts/ToastContext';
@@ -18,6 +18,15 @@ interface Plan {
   sort_order: number;
 }
 
+interface PendingRequestDetails {
+  requested_plan?: { name?: string };
+  requested_plan_name?: string;
+  requested_billing_cycle?: string;
+  request_type?: string;
+  created_at?: string;
+  [key: string]: unknown;
+}
+
 interface SubscriptionUpgradeModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -25,7 +34,7 @@ interface SubscriptionUpgradeModalProps {
   currentPlanSlug?: string | null;
   currentBillingCycle?: 'monthly' | 'yearly' | 'free' | string;
   hasPendingRequest?: boolean;
-  pendingRequestDetails?: any;
+  pendingRequestDetails?: PendingRequestDetails | null;
   onSuccess?: () => void;
 }
 
@@ -42,7 +51,6 @@ export default function SubscriptionUpgradeModal({
   const { language, t } = useLanguage();
   const { showToast } = useToast();
 
-  const [mounted, setMounted] = useState(false);
   const [plans, setPlans] = useState<Plan[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -53,24 +61,7 @@ export default function SubscriptionUpgradeModal({
   const [selectedPlanId, setSelectedPlanId] = useState<number | null>(null);
   const [notes, setNotes] = useState('');
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  useEffect(() => {
-    if (isOpen) {
-      fetchPlans();
-      // Lock body scroll when modal is open
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
-    }
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [isOpen]);
-
-  const fetchPlans = async () => {
+  const fetchPlans = useCallback(async () => {
     setLoading(true);
     try {
       const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/public-plans`, {
@@ -113,9 +104,26 @@ export default function SubscriptionUpgradeModal({
     } finally {
       setLoading(false);
     }
-  };
+  }, [language, currentPlanId, currentPlanSlug]);
 
-  if (!isOpen || !mounted) return null;
+  useEffect(() => {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    if (isOpen) {
+      timer = setTimeout(() => {
+        fetchPlans();
+      }, 0);
+      // Lock body scroll when modal is open
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      if (timer) clearTimeout(timer);
+      document.body.style.overflow = '';
+    };
+  }, [isOpen, fetchPlans]);
+
+  if (!isOpen || typeof document === 'undefined') return null;
 
   const currentPlan = plans.find(
     (p) => (currentPlanId && p.id === currentPlanId) || (currentPlanSlug && p.slug === currentPlanSlug)
@@ -184,8 +192,8 @@ export default function SubscriptionUpgradeModal({
       } else {
         showToast(json.message || (language === 'ar' ? 'حدث خطأ' : 'Error occurred'), 'error');
       }
-    } catch (err: any) {
-      showToast(err.message || 'Error occurred', 'error');
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Error occurred', 'error');
     } finally {
       setSubmitting(false);
     }

@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useState, ReactNode, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import { useLanguage } from './LanguageContext';
 
 interface ConfirmOptions {
   title: string;
@@ -18,6 +19,7 @@ interface ConfirmContextType {
 const ConfirmContext = createContext<ConfirmContextType | undefined>(undefined);
 
 export function ConfirmProvider({ children }: { children: ReactNode }) {
+  const { language } = useLanguage();
   const [dialog, setDialog] = useState<ConfirmOptions | null>(null);
   const [resolver, setResolver] = useState<((value: boolean) => void) | null>(null);
 
@@ -70,13 +72,13 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
                     'bg-indigo-600 hover:bg-indigo-700 shadow-indigo-200'
                   }`}
                 >
-                  {dialog.confirmText || 'نعم، استمر'}
+                  {dialog.confirmText || (language === 'ar' ? 'نعم، استمر' : 'Yes, continue')}
                 </button>
                 <button 
                   onClick={() => handleClose(false)}
                   className="flex-1 py-4 rounded-2xl font-black text-slate-700 bg-slate-100 hover:bg-slate-200 transition-all active:scale-95 border-2 border-slate-200"
                 >
-                  {dialog.cancelText || 'إلغاء'}
+                  {dialog.cancelText || (language === 'ar' ? 'إلغاء' : 'Cancel')}
                 </button>
               </div>
             </div>

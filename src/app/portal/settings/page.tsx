@@ -44,8 +44,54 @@ function SettingsContent() {
   const [savingPersonalInfo, setSavingPersonalInfo] = useState(false);
   const [savingCredentials, setSavingCredentials] = useState(false);
   const [activeTab, setActiveTab] = useState(() => resolveTab(searchParams.get('tab')));
-  const [adminUser, setAdminUser] = useState<any>(null);
-  const [subscriptionData, setSubscriptionData] = useState<any>(null);
+  const [adminUser, setAdminUser] = useState<{
+    id?: number;
+    employee_id?: number | string | null;
+    name?: string;
+    username?: string;
+    email?: string;
+    role?: string;
+    image?: string;
+    employee?: {
+      first_name?: string;
+      middle_name?: string;
+      last_name?: string;
+      emp_home_tel?: string;
+      staies_address?: string;
+      emp_name?: string;
+      employee_code?: string | number;
+      job?: { name?: string };
+      department?: { name?: string };
+      branch?: { name?: string };
+    };
+  } | null>(null);
+  const [subscriptionData, setSubscriptionData] = useState<{
+    plan_id?: number | null;
+    plan_slug?: string | null;
+    plan_name?: string;
+    plan?: { id?: number; name?: string; slug?: string; max_users?: number; price_monthly?: number; price_yearly?: number };
+    billing_cycle?: string;
+    status?: string;
+    start_date?: string | null;
+    end_date?: string | null;
+    days_remaining?: number | null;
+    is_expired?: boolean;
+    is_expiring_soon?: boolean;
+    is_free?: boolean;
+    is_unlimited?: boolean;
+    total_employees?: number;
+    active_users_count?: number;
+    max_users?: number;
+    usage_percent?: number;
+    has_pending_upgrade_request?: boolean;
+    pending_upgrade_request?: {
+      requested_plan?: { name?: string };
+      requested_plan_name?: string;
+      requested_billing_cycle?: string;
+      request_type?: string;
+      created_at?: string;
+    } | null;
+  } | null>(null);
   const [isUpgradeModalOpen, setIsUpgradeModalOpen] = useState(false);
   
   const [personalData, setPersonalData] = useState({
@@ -172,7 +218,10 @@ function SettingsContent() {
 
 
   useEffect(() => {
-    fetchSettings();
+    const timer = setTimeout(() => {
+      fetchSettings();
+    }, 0);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -212,8 +261,16 @@ function SettingsContent() {
       if (res.ok && result.status !== false) {
         showToast(result.message || (language === 'ar' ? 'تم حفظ البيانات الشخصية بنجاح' : 'Personal info saved successfully'), 'success');
         if (result.data) {
-          localStorage.setItem('auth_user', JSON.stringify(result.data));
-          setAdminUser(result.data);
+          let existingUser: Record<string, unknown> = {};
+          try {
+            const stored = localStorage.getItem('auth_user');
+            if (stored) existingUser = JSON.parse(stored);
+          } catch {
+            // ignore
+          }
+          const mergedUser = { ...existingUser, ...result.data };
+          localStorage.setItem('auth_user', JSON.stringify(mergedUser));
+          setAdminUser(mergedUser);
           window.dispatchEvent(new Event('user-updated'));
         }
       } else {
@@ -237,7 +294,7 @@ function SettingsContent() {
     
     try {
       const token = localStorage.getItem('auth_token');
-      const payload: Record<string, any> = {
+      const payload: Record<string, string> = {
         username: credentialsData.username,
         email: credentialsData.email
       };
@@ -284,16 +341,20 @@ function SettingsContent() {
   // Listen to searchParams updates (e.g. from notification clicks or sidebar links)
   useEffect(() => {
     const raw = searchParams.get('tab');
-    if (raw) {
-      const resolved = resolveTab(raw);
-      setActiveTab(resolved);
-    }
+    if (!raw) return;
+    const timer = setTimeout(() => {
+      setActiveTab(resolveTab(raw));
+    }, 0);
+    return () => clearTimeout(timer);
   }, [searchParams]);
 
   // Protect non-company_admin from accessing company tabs after user data loads
   useEffect(() => {
     if (!loading && adminUser && adminUser.role !== 'company_admin' && activeTab !== 'account') {
-      setActiveTab('account');
+      const timer = setTimeout(() => {
+        setActiveTab('account');
+      }, 0);
+      return () => clearTimeout(timer);
     }
   }, [loading, adminUser, activeTab]);
 
@@ -584,15 +645,15 @@ function SettingsContent() {
                     {/* Card 3: Remaining Days Gauge */}
                     <div className="bg-slate-50 rounded-2xl p-5 border border-slate-100 space-y-2">
                       <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">{t('days_remaining')}</span>
-                      {subscriptionData?.days_remaining !== null ? (
+                      {subscriptionData?.days_remaining != null ? (
                         <div className={`text-2xl font-black ${
-                          subscriptionData?.days_remaining <= 0
+                          subscriptionData.days_remaining <= 0
                             ? 'text-rose-600'
-                            : subscriptionData?.days_remaining <= 14
+                            : subscriptionData.days_remaining <= 14
                             ? 'text-amber-600'
                             : 'text-indigo-600'
                         }`}>
-                          {subscriptionData?.days_remaining > 0 ? subscriptionData?.days_remaining : 0}
+                          {subscriptionData.days_remaining > 0 ? subscriptionData.days_remaining : 0}
                           <span className="text-xs font-bold text-slate-500 mx-1">{t('days_unit')}</span>
                         </div>
                       ) : (
@@ -615,9 +676,9 @@ function SettingsContent() {
                       <div className="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
                         <div
                           className={`h-full rounded-full transition-all duration-500 ${
-                            subscriptionData?.usage_percent >= 100
+                            (subscriptionData?.usage_percent ?? 0) >= 100
                               ? 'bg-rose-500'
-                              : subscriptionData?.usage_percent >= 80
+                              : (subscriptionData?.usage_percent ?? 0) >= 80
                               ? 'bg-amber-500'
                               : 'bg-indigo-600'
                           }`}

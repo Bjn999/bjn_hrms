@@ -945,6 +945,7 @@ export default function EditEmployeePage() {
             <label className={labelClass}>تحديث الصورة الشخصية (اختياري)</label>
             {existingFiles.emp_photo && (
               <div className="mb-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={`${process.env.NEXT_PUBLIC_UPLOAD_URL || ''}/${existingFiles.emp_photo}`} alt="صورة الموظف الحالية" className="w-24 h-24 rounded-2xl object-cover shadow-md border-2 border-indigo-100" />
               </div>
             )}

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useToast } from '@/contexts/ToastContext';
 import { useConfirm } from '@/contexts/ConfirmContext';
@@ -15,14 +15,13 @@ export default function VacationsPage() {
   const { showToast } = useToast();
   const { confirm } = useConfirm();
 
-  const [mounted, setMounted] = useState(false);
-  const [currentUser, setCurrentUser] = useState<any>(null);
+  const [currentUser, setCurrentUser] = useState<{ id?: number; name?: string; [key: string]: unknown } | null>(null);
   const [activeTab, setActiveTab] = useState<'requests' | 'balances' | 'types'>('requests');
   const [loading, setLoading] = useState(true);
   const [actionLoading, setActionLoading] = useState(false);
   const [recalculating, setRecalculating] = useState(false);
   const [isManager, setIsManager] = useState<boolean>(true);
-  const [myBalance, setMyBalance] = useState<any>(null);
+  const [myBalance, setMyBalance] = useState<EmployeeVacationBalance | null>(null);
 
   // Data states
   const [requests, setRequests] = useState<VacationRequest[]>([]);
@@ -46,22 +45,26 @@ export default function VacationsPage() {
   const [editingType, setEditingType] = useState<VacationType | null>(null);
 
   useEffect(() => {
-    setMounted(true);
-    if (typeof window !== 'undefined') {
-      const userStr = localStorage.getItem('auth_user');
-      if (userStr) {
-        try {
-          const user = JSON.parse(userStr);
-          setCurrentUser(user);
-          const managerCheck = user.role === 'company_admin' || user.role === 'hr_manager' || user.permissions?.includes('view_employees');
-          setIsManager(managerCheck);
-        } catch (e) {}
+    const timer = setTimeout(() => {
+      if (typeof window !== 'undefined') {
+        const userStr = localStorage.getItem('auth_user');
+        if (userStr) {
+          try {
+            const user = JSON.parse(userStr);
+            setCurrentUser(user);
+            const managerCheck = user.role === 'company_admin' || user.role === 'hr_manager' || user.permissions?.includes('view_employees');
+            setIsManager(managerCheck);
+          } catch {
+            // ignore
+          }
+        }
       }
-    }
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   // Fetch all initial data
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     setLoading(true);
     const token = localStorage.getItem('auth_token');
     const headers: Record<string, string> = {
@@ -96,17 +99,20 @@ export default function VacationsPage() {
       if (empData.status) {
         setEmployees(Array.isArray(empData.data) ? empData.data : (empData.data?.data || []));
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error(err);
-      showToast(err.message || t('error_occurred'), 'error');
+      showToast(err instanceof Error ? err.message : t('error_occurred'), 'error');
     } finally {
       setLoading(false);
     }
-  };
+  }, [language, selectedYear, showToast, t]);
 
   useEffect(() => {
-    fetchData();
-  }, [language, selectedYear]);
+    const timer = setTimeout(() => {
+      fetchData();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [fetchData]);
 
   // Handle Recalculate Balances
   const handleRecalculate = async () => {
@@ -130,8 +136,8 @@ export default function VacationsPage() {
       } else {
         showToast(data.message || t('error_occurred'), 'error');
       }
-    } catch (e: any) {
-      showToast(e.message, 'error');
+    } catch (e: unknown) {
+      showToast(e instanceof Error ? e.message : t('error_occurred'), 'error');
     } finally {
       setRecalculating(false);
     }
@@ -165,8 +171,8 @@ export default function VacationsPage() {
       } else {
         showToast(data.message || t('error_occurred'), 'error');
       }
-    } catch (e: any) {
-      showToast(e.message, 'error');
+    } catch (e: unknown) {
+      showToast(e instanceof Error ? e.message : t('error_occurred'), 'error');
     } finally {
       setActionLoading(false);
     }
@@ -205,8 +211,8 @@ export default function VacationsPage() {
       } else {
         showToast(data.message || t('error_occurred'), 'error');
       }
-    } catch (e: any) {
-      showToast(e.message, 'error');
+    } catch (e: unknown) {
+      showToast(e instanceof Error ? e.message : t('error_occurred'), 'error');
     } finally {
       setActionLoading(false);
     }
@@ -239,8 +245,8 @@ export default function VacationsPage() {
       } else {
         showToast(data.message || t('error_occurred'), 'error');
       }
-    } catch (e: any) {
-      showToast(e.message, 'error');
+    } catch (e: unknown) {
+      showToast(e instanceof Error ? e.message : t('error_occurred'), 'error');
     } finally {
       setActionLoading(false);
     }
@@ -273,8 +279,8 @@ export default function VacationsPage() {
       } else {
         showToast(data.message || t('error_occurred'), 'error');
       }
-    } catch (e: any) {
-      showToast(e.message, 'error');
+    } catch (e: unknown) {
+      showToast(e instanceof Error ? e.message : t('error_occurred'), 'error');
     } finally {
       setActionLoading(false);
     }

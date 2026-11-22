@@ -3,52 +3,100 @@
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useToast } from '@/contexts/ToastContext';
 import { useRouter } from 'next/navigation';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+
+interface DashboardUser {
+  name?: string;
+  role?: string;
+  permissions?: string[];
+  employee?: {
+    emp_code?: string | number;
+    employee_code?: string | number;
+    [key: string]: unknown;
+  };
+  [key: string]: unknown;
+}
+
+interface RecentLeaveRequest {
+  id: number | string;
+  emp_name: string;
+  vacation_type: string;
+  start_date: string;
+  end_date: string;
+  days_count: number;
+  status: string;
+}
+
+interface DashboardData {
+  employee?: {
+    emp_name?: string;
+    emp_code?: string | number;
+    employee_code?: string | number;
+    emp_start_date?: string;
+    emp_salary?: number;
+    job_name?: string;
+    department_name?: string;
+    branch_name?: string;
+  };
+  attendance?: {
+    current_month?: string;
+    current_year_month?: string;
+    present?: number;
+    absent?: number;
+    present_days?: number;
+    absent_days?: number;
+    late_days?: number;
+    total_hours?: number;
+  };
+  financials?: {
+    net_salary?: number | null;
+    basic_salary?: number;
+    total_benefits?: number;
+    total_additions?: number;
+    total_deductions?: number;
+    salary_record_id?: number | string | null;
+    has_salary_permission?: boolean;
+    permission_message?: string;
+  };
+  vacations?: {
+    remaining_days?: number;
+    used_days?: number;
+    pending_days?: number;
+    pending_requests?: number;
+  };
+  company_overview?: {
+    total_employees?: number;
+    active_employees?: number;
+    present_today?: number;
+    absent_today?: number;
+    pending_leave_requests?: number;
+    branches_count?: number;
+    departments_count?: number;
+    total_branches?: number;
+    total_departments?: number;
+    monthly_payroll?: number;
+    recent_leave_requests?: RecentLeaveRequest[];
+    [key: string]: number | string | boolean | RecentLeaveRequest[] | null | undefined;
+  };
+}
 
 export default function DashboardPage() {
   const { t, language } = useLanguage();
   const { showToast } = useToast();
   const router = useRouter();
-  const [adminUser, setAdminUser] = useState<any>(null);
-  const [dashboardData, setDashboardData] = useState<any>(null);
+  const [adminUser, setAdminUser] = useState<DashboardUser | null>(null);
+  const [dashboardData, setDashboardData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState<'company' | 'personal'>('company');
 
-  const canViewCompanyDashboard = (user: any) => {
+  const canViewCompanyDashboard = useCallback((user: DashboardUser | null) => {
     if (!user) return false;
     return user.role === 'company_admin' || 
            user.role === 'hr_manager' || 
            user.permissions?.includes('view_company_dashboard');
-  };
-
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const userStr = localStorage.getItem('auth_user');
-      if (userStr) {
-        try {
-          const user = JSON.parse(userStr);
-          setAdminUser(user);
-          
-          const hasCompanyAccess = canViewCompanyDashboard(user);
-          if (!hasCompanyAccess) {
-            setActiveTab('personal');
-          } else {
-            setActiveTab('company');
-          }
-          
-          // Fetch personal employee data for all users
-          fetchEmployeeDashboardData();
-        } catch (e) {
-          console.error(e);
-          setLoading(false);
-        }
-      } else {
-        setLoading(false);
-      }
-    }
   }, []);
 
-  const fetchEmployeeDashboardData = async () => {
+  const fetchEmployeeDashboardData = useCallback(async () => {
     try {
       const token = localStorage.getItem('auth_token');
       if (!token) return;
@@ -69,7 +117,37 @@ export default function DashboardPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [language]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      if (typeof window !== 'undefined') {
+        const userStr = localStorage.getItem('auth_user');
+        if (userStr) {
+          try {
+            const user = JSON.parse(userStr) as DashboardUser;
+            setAdminUser(user);
+            
+            const hasCompanyAccess = canViewCompanyDashboard(user);
+            if (!hasCompanyAccess) {
+              setActiveTab('personal');
+            } else {
+              setActiveTab('company');
+            }
+            
+            // Fetch personal employee data for all users
+            fetchEmployeeDashboardData();
+          } catch (e) {
+            console.error(e);
+            setLoading(false);
+          }
+        } else {
+          setLoading(false);
+        }
+      }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [canViewCompanyDashboard, fetchEmployeeDashboardData]);
 
   const handleViewSalaryDetails = () => {
     if (dashboardData?.financials?.has_salary_permission === false) {
@@ -139,19 +217,52 @@ export default function DashboardPage() {
           {/* Admin Stats Cards Row */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
             {[
-              { title: t('total_employees'), value: '1,248', icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z', color: 'indigo' },
-              { title: t('current_month_salaries'), value: '$84,520', icon: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z', color: 'emerald' },
-              { title: t('pending_leave_requests'), value: '12', icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z', color: 'amber' },
-              { title: t('absences_today'), value: '5', icon: 'M13 7a4 4 0 11-8 0 4 4 0 018 0zM9 14a6 6 0 00-6 6v1h12v-1a6 6 0 00-6-6z M21 12h-6', color: 'rose' }
+              {
+                title: t('total_employees'),
+                value: Number(dashboardData?.company_overview?.total_employees ?? 0).toLocaleString(),
+                subtitle: language === 'ar'
+                  ? `نشط: ${dashboardData?.company_overview?.active_employees ?? 0}`
+                  : `Active: ${dashboardData?.company_overview?.active_employees ?? 0}`,
+                icon: 'M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z',
+                circleBg: 'bg-indigo-500/10',
+                iconBox: 'bg-indigo-50 text-indigo-600'
+              },
+              {
+                title: t('current_month_salaries'),
+                value: Number(dashboardData?.company_overview?.current_month_salaries ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+                subtitle: dashboardData?.attendance?.current_month || '-',
+                icon: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
+                circleBg: 'bg-emerald-500/10',
+                iconBox: 'bg-emerald-50 text-emerald-600'
+              },
+              {
+                title: t('pending_leave_requests'),
+                value: Number(dashboardData?.company_overview?.pending_leave_requests ?? 0).toLocaleString(),
+                subtitle: language === 'ar' ? 'بانتظار الاعتماد' : 'Awaiting approval',
+                icon: 'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z',
+                circleBg: 'bg-amber-500/10',
+                iconBox: 'bg-amber-50 text-amber-600'
+              },
+              {
+                title: t('absences_today'),
+                value: Number(dashboardData?.company_overview?.absences_today ?? 0).toLocaleString(),
+                subtitle: language === 'ar'
+                  ? `حضور اليوم: ${dashboardData?.company_overview?.present_today ?? 0}`
+                  : `Present today: ${dashboardData?.company_overview?.present_today ?? 0}`,
+                icon: 'M13 7a4 4 0 11-8 0 4 4 0 018 0zM9 14a6 6 0 00-6 6v1h12v-1a6 6 0 00-6-6z M21 12h-6',
+                circleBg: 'bg-rose-500/10',
+                iconBox: 'bg-rose-50 text-rose-600'
+              }
             ].map((stat, i) => (
               <div key={i} className="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 hover:shadow-md transition-shadow relative overflow-hidden group">
-                <div className={`absolute rtl:-left-4 ltr:-right-4 -top-4 w-24 h-24 bg-${stat.color}-500/10 rounded-full group-hover:scale-150 transition-transform duration-500`}></div>
+                <div className={`absolute rtl:-left-4 ltr:-right-4 -top-4 w-24 h-24 ${stat.circleBg} rounded-full group-hover:scale-150 transition-transform duration-500`}></div>
                 <div className="flex justify-between items-start relative z-10">
                   <div>
                     <p className="text-sm font-medium text-slate-500 mb-1">{stat.title}</p>
                     <h3 className="text-2xl font-bold text-slate-800">{stat.value}</h3>
+                    <p className="text-xs text-slate-400 mt-1 font-medium">{stat.subtitle}</p>
                   </div>
-                  <div className={`w-12 h-12 rounded-xl bg-${stat.color}-50 text-${stat.color}-500 flex items-center justify-center`}>
+                  <div className={`w-12 h-12 rounded-xl ${stat.iconBox} flex items-center justify-center`}>
                     <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={stat.icon} /></svg>
                   </div>
                 </div>
@@ -159,12 +270,104 @@ export default function DashboardPage() {
             ))}
           </div>
 
-          <div className="bg-white rounded-2xl shadow-sm p-8 border border-slate-100">
-            <div className="border-2 border-dashed border-slate-200 rounded-xl h-64 flex flex-col items-center justify-center bg-slate-50/50">
-              <div className="w-16 h-16 bg-white rounded-full shadow-sm flex items-center justify-center mb-4">
-                <svg className="w-8 h-8 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Organizational Summary */}
+            <div className="bg-white rounded-2xl shadow-sm p-6 border border-slate-100 flex flex-col justify-between">
+              <div>
+                <h3 className="text-lg font-bold text-slate-800 mb-4">
+                  {language === 'ar' ? 'ملخص الهيكل التنظيمي' : 'Organization Summary'}
+                </h3>
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between p-3.5 bg-slate-50 rounded-xl">
+                    <span className="text-sm font-medium text-slate-600">{language === 'ar' ? 'عدد الفروع' : 'Branches'}</span>
+                    <span className="text-base font-black text-indigo-600">{dashboardData?.company_overview?.branches_count ?? 0}</span>
+                  </div>
+                  <div className="flex items-center justify-between p-3.5 bg-slate-50 rounded-xl">
+                    <span className="text-sm font-medium text-slate-600">{language === 'ar' ? 'عدد الإدارات والأقسام' : 'Departments'}</span>
+                    <span className="text-base font-black text-emerald-600">{dashboardData?.company_overview?.departments_count ?? 0}</span>
+                  </div>
+                  <div className="flex items-center justify-between p-3.5 bg-slate-50 rounded-xl">
+                    <span className="text-sm font-medium text-slate-600">{language === 'ar' ? 'الموظفون على رأس العمل' : 'Active Employees'}</span>
+                    <span className="text-base font-black text-blue-600">{dashboardData?.company_overview?.active_employees ?? 0}</span>
+                  </div>
+                </div>
               </div>
-              <p className="text-xl font-medium text-slate-500">{t('charts_under_dev')}</p>
+              <div className="grid grid-cols-2 gap-3 mt-6">
+                <button
+                  onClick={() => router.push('/portal/employees')}
+                  className="py-2.5 px-3 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-xs rounded-xl transition-colors cursor-pointer"
+                >
+                  {language === 'ar' ? 'سجل الموظفين' : 'Employees'}
+                </button>
+                <button
+                  onClick={() => router.push('/portal/vacation-requests')}
+                  className="py-2.5 px-3 bg-amber-50 hover:bg-amber-100 text-amber-700 font-bold text-xs rounded-xl transition-colors cursor-pointer"
+                >
+                  {language === 'ar' ? 'طلبات الإجازات' : 'Leave Requests'}
+                </button>
+              </div>
+            </div>
+
+            {/* Recent Leave Requests */}
+            <div className="lg:col-span-2 bg-white rounded-2xl shadow-sm p-6 border border-slate-100">
+              <div className="flex items-center justify-between mb-4">
+                <h3 className="text-lg font-bold text-slate-800">
+                  {language === 'ar' ? 'أحدث طلبات الإجازات' : 'Recent Leave Requests'}
+                </h3>
+                <button
+                  onClick={() => router.push('/portal/vacation-requests')}
+                  className="text-xs font-bold text-indigo-600 hover:text-indigo-800 cursor-pointer"
+                >
+                  {language === 'ar' ? 'عرض الكل ←' : 'View All →'}
+                </button>
+              </div>
+
+              {Array.isArray(dashboardData?.company_overview?.recent_leave_requests) &&
+              dashboardData.company_overview.recent_leave_requests.length > 0 ? (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-slate-100 text-slate-500 text-xs">
+                        <th className="py-2.5 text-start font-bold">{language === 'ar' ? 'الموظف' : 'Employee'}</th>
+                        <th className="py-2.5 text-start font-bold">{language === 'ar' ? 'النوع' : 'Type'}</th>
+                        <th className="py-2.5 text-start font-bold">{language === 'ar' ? 'الفترة' : 'Period'}</th>
+                        <th className="py-2.5 text-center font-bold">{language === 'ar' ? 'الأيام' : 'Days'}</th>
+                        <th className="py-2.5 text-center font-bold">{language === 'ar' ? 'الحالة' : 'Status'}</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-50">
+                      {dashboardData.company_overview.recent_leave_requests.map((req: RecentLeaveRequest) => (
+                        <tr key={req.id} className="hover:bg-slate-50/70">
+                          <td className="py-3 font-bold text-slate-800">{req.emp_name}</td>
+                          <td className="py-3 text-slate-600">{req.vacation_type}</td>
+                          <td className="py-3 text-xs text-slate-500" dir="ltr">{req.start_date} → {req.end_date}</td>
+                          <td className="py-3 text-center font-bold text-slate-700">{req.days_count}</td>
+                          <td className="py-3 text-center">
+                            <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${
+                              req.status === 'approved' ? 'bg-emerald-50 text-emerald-700' :
+                              req.status === 'rejected' ? 'bg-rose-50 text-rose-700' :
+                              req.status === 'cancelled' ? 'bg-slate-100 text-slate-600' :
+                              'bg-amber-50 text-amber-700'
+                            }`}>
+                              {req.status === 'approved'
+                                ? (language === 'ar' ? 'معتمد' : 'Approved')
+                                : req.status === 'rejected'
+                                ? (language === 'ar' ? 'مرفوض' : 'Rejected')
+                                : req.status === 'cancelled'
+                                ? (language === 'ar' ? 'ملغي' : 'Cancelled')
+                                : (language === 'ar' ? 'قيد المراجعة' : 'Pending')}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <div className="border-2 border-dashed border-slate-100 rounded-xl h-48 flex flex-col items-center justify-center bg-slate-50/50 text-slate-400 text-sm font-medium">
+                  {language === 'ar' ? 'لا توجد طلبات إجازات حديثة' : 'No recent leave requests'}
+                </div>
+              )}
             </div>
           </div>
         </>

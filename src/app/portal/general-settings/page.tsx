@@ -59,9 +59,11 @@ export default function GeneralSettingsPage() {
   };
 
   useEffect(() => {
-    if (isLoaded && hasPermission('view_settings')) {
+    if (!isLoaded || !hasPermission('view_settings')) return;
+    const timer = setTimeout(() => {
       fetchData();
-    }
+    }, 0);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [language, isLoaded, hasPermission]);
 

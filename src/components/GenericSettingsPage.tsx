@@ -128,10 +128,12 @@ export default function GenericSettingsPage({
   const handleDelete = async (id: number) => {
     const isConfirmed = await confirm({
       title: t('confirm_delete'),
-      description: 'هل أنت متأكد من رغبتك في حذف هذا السجل؟ لا يمكن التراجع عن هذه العملية.',
+      description: language === 'ar'
+        ? 'هل أنت متأكد من رغبتك في حذف هذا السجل؟ لا يمكن التراجع عن هذه العملية.'
+        : 'Are you sure you want to delete this record? This action cannot be undone.',
       icon: 'danger',
-      confirmText: 'نعم، احذف',
-      cancelText: 'تراجع'
+      confirmText: language === 'ar' ? 'نعم، احذف' : 'Yes, delete',
+      cancelText: t('cancel')
     });
     
     if (!isConfirmed) return;
@@ -199,14 +201,14 @@ export default function GenericSettingsPage({
                   <td className="px-6 py-4 text-slate-900 font-medium whitespace-nowrap">
                     <div className="flex flex-col">
                       <span className="text-indigo-600 text-xs font-black">{item.added?.name || '---'}</span>
-                      <span className="text-[10px] text-slate-500">{item.created_at ? new Date(item.created_at).toLocaleString('ar-EG') : '---'}</span>
+                      <span className="text-[10px] text-slate-500">{item.created_at ? new Date(item.created_at).toLocaleString(language === 'ar' ? 'ar-EG' : 'en-US') : '---'}</span>
                     </div>
                   </td>
                   <td className="px-6 py-4 text-slate-900 font-medium whitespace-nowrap">
                     {item.updatedby ? (
                       <div className="flex flex-col">
                         <span className="text-amber-600 text-xs font-black">{item.updatedby.name}</span>
-                        <span className="text-[10px] text-slate-500">{item.updated_at ? new Date(item.updated_at).toLocaleString('ar-EG') : '---'}</span>
+                        <span className="text-[10px] text-slate-500">{item.updated_at ? new Date(item.updated_at).toLocaleString(language === 'ar' ? 'ar-EG' : 'en-US') : '---'}</span>
                       </div>
                     ) : (
                       <span className="text-slate-400 text-xs font-bold italic">{t('not_updated')}</span>
@@ -232,7 +234,7 @@ export default function GenericSettingsPage({
       </div>
 
       {mounted && showModal && createPortal(
-        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in">
+        <div className="fixed inset-0 z-[99999] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-fade-in">
           <div className="bg-white rounded-3xl shadow-2xl w-full max-w-lg p-8 animate-zoom-in relative overflow-hidden">
             <div className="absolute top-0 right-0 w-full h-1.5 bg-gradient-to-l from-indigo-500 to-purple-500"></div>
             <h3 className="text-2xl font-black text-slate-800 mb-6">{modalType === 'add' ? t(addKey as TranslationKey) : t(editKey as TranslationKey)}</h3>
@@ -255,7 +257,7 @@ export default function GenericSettingsPage({
                 {modalType === 'edit' && !!(editingItem?.counterUsed && editingItem.counterUsed > 0) && (
                   <p className="mt-2 text-rose-600 text-xs font-bold flex items-center gap-1">
                     <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" /></svg>
-                    لا يمكن تعطيله لأنه مستخدم في بيانات أحد الموظفين
+                    {t('cannot_disable_used')}
                   </p>
                 )}
               </div>

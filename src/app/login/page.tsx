@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
+import { useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useLanguage } from '@/contexts/LanguageContext';
 
@@ -15,16 +15,14 @@ function LoginContent() {
   const searchParams = useSearchParams();
   const { language, setLanguage, t } = useLanguage();
 
-  useEffect(() => {
-    const reason = searchParams?.get('reason');
-    if (reason === 'subscription_expired') {
-      setError(
-        language === 'ar'
-          ? 'تم إيقاف إمكانية تسجيل الدخول لانتهاء اشتراك شركتكم وانتهاء مهلة السماح الممنوحة. يرجى مراجعة الدعم الفني.'
-          : 'Login is disabled because your company subscription and grace period have expired. Please contact technical support.'
-      );
-    }
-  }, [searchParams, language]);
+  const reason = searchParams?.get('reason');
+  const displayError =
+    error ||
+    (reason === 'subscription_expired'
+      ? language === 'ar'
+        ? 'تم إيقاف إمكانية تسجيل الدخول لانتهاء اشتراك شركتكم وانتهاء مهلة السماح الممنوحة. يرجى مراجعة الدعم الفني.'
+        : 'Login is disabled because your company subscription and grace period have expired. Please contact technical support.'
+      : '');
 
   const handleLanguageToggle = () => {
     setLanguage(language === 'ar' ? 'en' : 'ar');
@@ -74,6 +72,7 @@ function LoginContent() {
         if (role) {
           localStorage.setItem('auth_token', token);
           localStorage.setItem('auth_user', JSON.stringify(userDataToSave));
+          window.dispatchEvent(new Event('auth-changed'));
           if (role === 'super_admin') {
             router.push('/super-admin');
           } else {
@@ -149,12 +148,12 @@ function LoginContent() {
         </div>
 
         {/* Global Error Alert */}
-        {error && (
+        {displayError && (
           <div className="mb-6 bg-red-500/20 border border-red-500/40 text-red-200 px-4 py-3.5 rounded-2xl flex items-center gap-3 text-sm animate-shake" role="alert">
             <svg className="w-5 h-5 text-red-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
-            <span>{error}</span>
+            <span>{displayError}</span>
           </div>
         )}
 

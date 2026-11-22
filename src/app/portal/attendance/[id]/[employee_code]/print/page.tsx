@@ -23,7 +23,7 @@ const STATUS_TEXTS: Record<number, string> = {
 };
 
 export default function EmployeeAttendancePrintPage() {
-  const { t, language } = useLanguage();
+  const { t } = useLanguage();
   const params = useParams();
   const monthId = params?.id as string;
   const employeeCode = params?.employee_code as string;
@@ -87,6 +87,7 @@ export default function EmployeeAttendancePrintPage() {
         {/* Center Section: Company Logo */}
         <div className="text-center w-1/3 flex justify-center">
           {settings?.image ? (
+            // eslint-disable-next-line @next/next/no-img-element
             <img src={`${process.env.NEXT_PUBLIC_UPLOAD_URL || ''}/${settings.image}`} alt="Company Logo" className="max-h-24 object-contain" />
           ) : (
             <div className="w-20 h-20 bg-slate-100 rounded-2xl flex items-center justify-center border-2 border-slate-800">

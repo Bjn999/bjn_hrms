@@ -25,7 +25,6 @@ export default function NotificationDropdown({ theme = 'light', className = '' }
     connectionStatus,
     markAsRead,
     markAllAsRead,
-    refreshNotifications,
     sendTestNotification,
   } = useNotifications();
 

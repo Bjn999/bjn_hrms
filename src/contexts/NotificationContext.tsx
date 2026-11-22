@@ -22,7 +22,34 @@ export interface NotificationItem {
   read_at: string | null;
   created_at: string | null;
   created_at_human: string;
-  data?: any;
+  data?: Record<string, unknown>;
+}
+
+interface RawNotificationPayload {
+  id?: string;
+  type?: string;
+  title?: string;
+  message?: string;
+  action_url?: string | null;
+  created_at?: string;
+  data?: {
+    id?: string;
+    type?: string;
+    title?: string;
+    message?: string;
+    action_url?: string | null;
+    [key: string]: unknown;
+  };
+  [key: string]: unknown;
+}
+
+interface PusherConnectorLike {
+  pusher?: {
+    connection: {
+      state: string;
+      bind: (event: string, cb: (states: { current: EchoConnectionState }) => void) => void;
+    };
+  };
 }
 
 interface NotificationContextType {
@@ -61,8 +88,11 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
 
   // Initialize sound & desktop permissions from browser
   useEffect(() => {
-    setSoundActive(isSoundEnabled());
-    setDesktopPermission(getDesktopNotificationPermission());
+    const timer = setTimeout(() => {
+      setSoundActive(isSoundEnabled());
+      setDesktopPermission(getDesktopNotificationPermission());
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   const toggleSound = useCallback(() => {
@@ -121,7 +151,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
 
   // Helper to process incoming real-time notification
   const handleIncomingNotification = useCallback(
-    (raw: any) => {
+    (raw: RawNotificationPayload) => {
       const id = raw.id || raw.data?.id || `notif_${Date.now()}`;
       const title = raw.title || raw.data?.title || (language === 'ar' ? 'إشعار جديد' : 'New Notification');
       const message = raw.message || raw.data?.message || '';
@@ -187,16 +217,15 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    const token = localStorage.getItem('auth_token');
-    if (!token) {
-      setConnectionStatus('idle');
-      return;
-    }
-
     let isMounted = true;
 
     // Fetch user details to get exact user ID for private channel
     const setupEcho = async () => {
+      const token = localStorage.getItem('auth_token');
+      if (!token) {
+        setConnectionStatus('idle');
+        return;
+      }
       try {
         let userId: number | string | null = null;
         const storedUser = localStorage.getItem('auth_user');
@@ -204,7 +233,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
           try {
             const parsed = JSON.parse(storedUser);
             userId = parsed?.id;
-          } catch (e) {
+          } catch {
             // ignore
           }
         }
@@ -231,8 +260,9 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
         if (!echo) return;
 
         // Track real-time socket connection states
-        if (echo.connector && (echo.connector as any).pusher) {
-          const pusher = (echo.connector as any).pusher;
+        const connector = echo.connector as unknown as PusherConnectorLike | undefined;
+        if (connector?.pusher) {
+          const pusher = connector.pusher;
           setConnectionStatus(pusher.connection.state as EchoConnectionState);
 
           pusher.connection.bind('state_change', (states: { current: EchoConnectionState }) => {
@@ -255,7 +285,7 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
         channel.stopListening('.Illuminate\\Notifications\\Events\\BroadcastNotificationCreated');
 
         // Listen for standard Laravel notification broadcasts
-        channel.notification((notification: any) => {
+        channel.notification((notification: RawNotificationPayload) => {
           handleIncomingNotificationRef.current(notification);
         });
       } catch (err) {
@@ -263,17 +293,49 @@ export function NotificationProvider({ children }: { children: React.ReactNode }
       }
     };
 
-    fetchNotifications();
-    setupEcho();
+    const syncAuthAndEcho = () => {
+      const currentToken = localStorage.getItem('auth_token');
+      if (!currentToken) {
+        disconnectEcho();
+        subscribedUserIdRef.current = null;
+        setNotifications([]);
+        setUnreadCount(0);
+        setConnectionStatus('idle');
+        return;
+      }
+      fetchNotifications(true);
+      setupEcho();
+    };
+
+    const initTimer = setTimeout(() => {
+      const currentToken = localStorage.getItem('auth_token');
+      if (currentToken) {
+        fetchNotifications();
+        setupEcho();
+      } else {
+        setConnectionStatus('idle');
+      }
+    }, 0);
+
+    window.addEventListener('auth-changed', syncAuthAndEcho);
+    window.addEventListener('user-updated', syncAuthAndEcho);
+    window.addEventListener('storage', syncAuthAndEcho);
 
     return () => {
       isMounted = false;
+      clearTimeout(initTimer);
+      window.removeEventListener('auth-changed', syncAuthAndEcho);
+      window.removeEventListener('user-updated', syncAuthAndEcho);
+      window.removeEventListener('storage', syncAuthAndEcho);
     };
-  }, []); // Run once on mount
+  }, [fetchNotifications]);
 
   // Automatically re-fetch localized notifications when language changes
   useEffect(() => {
-    fetchNotifications(true);
+    const timer = setTimeout(() => {
+      fetchNotifications(true);
+    }, 0);
+    return () => clearTimeout(timer);
   }, [language, fetchNotifications]);
 
   // Mark single notification as read

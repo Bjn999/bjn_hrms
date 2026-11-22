@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useToast } from '@/contexts/ToastContext';
 
@@ -42,11 +42,7 @@ export default function PlansPage() {
     sort_order: 0,
   });
 
-  useEffect(() => {
-    fetchPlans();
-  }, []);
-
-  const fetchPlans = async () => {
+  const fetchPlans = useCallback(async () => {
     setLoading(true);
     try {
       const token = localStorage.getItem('auth_token');
@@ -68,7 +64,14 @@ export default function PlansPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [language, showToast]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchPlans();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [fetchPlans]);
 
   const openAddPlanModal = () => {
     setEditingPlanId(null);
@@ -133,8 +136,8 @@ export default function PlansPage() {
       } else {
         showToast(data.message || (language === 'ar' ? 'حدث خطأ' : 'Error'), 'error');
       }
-    } catch (err: any) {
-      showToast(err.message || 'Error occurred', 'error');
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Error occurred', 'error');
     } finally {
       setPlanSubmitting(false);
     }
@@ -163,8 +166,8 @@ export default function PlansPage() {
       } else {
         showToast(data.message || (language === 'ar' ? 'حدث خطأ' : 'Error'), 'error');
       }
-    } catch (err: any) {
-      showToast(err.message || 'Error occurred', 'error');
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Error occurred', 'error');
     }
   };
 

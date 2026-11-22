@@ -69,6 +69,7 @@ export default function SanctionsDetailPage() {
     'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
     'Accept': 'application/json',
     'Content-Type': 'application/json',
+    'Accept-Language': language,
   });
 
   const fetchData = async () => {

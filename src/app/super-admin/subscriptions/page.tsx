@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
+import { useState, useEffect, useCallback, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useToast } from '@/contexts/ToastContext';
@@ -115,29 +115,7 @@ function SubscriptionsPageContent() {
   const [loadingCompanies, setLoadingCompanies] = useState(false);
   const searchParams = useSearchParams();
 
-  useEffect(() => {
-    const tabParam = searchParams.get('tab');
-    const statusParam = searchParams.get('status');
-
-    if (tabParam === 'requests' || tabParam === 'active_subscriptions') {
-      setActiveMainTab(tabParam);
-    }
-    if (statusParam === 'pending' || statusParam === 'approved' || statusParam === 'rejected' || statusParam === 'all') {
-      setRequestStatusFilter(statusParam);
-    }
-  }, [searchParams]);
-
-  useEffect(() => {
-    fetchRequests();
-  }, [requestStatusFilter]);
-
-  useEffect(() => {
-    if (activeMainTab === 'active_subscriptions') {
-      fetchCompaniesSubscriptions();
-    }
-  }, [activeMainTab, selectedPlanFilter]);
-
-  const fetchRequests = async () => {
+  const fetchRequests = useCallback(async () => {
     setLoadingRequests(true);
     try {
       const token = localStorage.getItem('auth_token');
@@ -165,9 +143,9 @@ function SubscriptionsPageContent() {
     } finally {
       setLoadingRequests(false);
     }
-  };
+  }, [requestStatusFilter, language, showToast]);
 
-  const fetchCompaniesSubscriptions = async () => {
+  const fetchCompaniesSubscriptions = useCallback(async () => {
     setLoadingCompanies(true);
     try {
       const token = localStorage.getItem('auth_token');
@@ -197,7 +175,36 @@ function SubscriptionsPageContent() {
     } finally {
       setLoadingCompanies(false);
     }
-  };
+  }, [selectedPlanFilter, searchQuery, language]);
+
+  useEffect(() => {
+    const tabParam = searchParams.get('tab');
+    const statusParam = searchParams.get('status');
+    const timer = setTimeout(() => {
+      if (tabParam === 'requests' || tabParam === 'active_subscriptions') {
+        setActiveMainTab(tabParam);
+      }
+      if (statusParam === 'pending' || statusParam === 'approved' || statusParam === 'rejected' || statusParam === 'all') {
+        setRequestStatusFilter(statusParam);
+      }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [searchParams]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchRequests();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [fetchRequests]);
+
+  useEffect(() => {
+    if (activeMainTab !== 'active_subscriptions') return;
+    const timer = setTimeout(() => {
+      fetchCompaniesSubscriptions();
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [activeMainTab, fetchCompaniesSubscriptions]);
 
   const openApproveModal = (req: UpgradeRequest) => {
     setActionModal({
@@ -262,8 +269,8 @@ function SubscriptionsPageContent() {
         showToast(json.message || 'Error', 'error');
         setActionModal((prev) => ({ ...prev, processing: false }));
       }
-    } catch (err: any) {
-      showToast(err.message || 'Error occurred', 'error');
+    } catch (err: unknown) {
+      showToast(err instanceof Error ? err.message : 'Error occurred', 'error');
       setActionModal((prev) => ({ ...prev, processing: false }));
     }
   };

@@ -42,7 +42,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   return (
     <ToastContext.Provider value={{ showToast }}>
       {children}
-      <div className="fixed top-6 left-6 z-[9999999] flex flex-col gap-3 max-w-md w-full pointer-events-none">
+      <div className="fixed top-6 end-6 z-[9999999] flex flex-col gap-3 max-w-md w-full pointer-events-none">
         {toasts.map((toast) => (
           <div
             key={toast.id}
@@ -66,7 +66,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
             <p className="font-bold text-sm">{toast.message}</p>
             <button 
               onClick={() => setToasts(prev => prev.filter(t => t.id !== toast.id))}
-              className="mr-auto text-slate-400 hover:text-slate-600 transition-colors"
+              className="ms-auto text-slate-400 hover:text-slate-600 transition-colors"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
             </button>

@@ -6,7 +6,7 @@ import { useToast } from '@/contexts/ToastContext';
 import { useConfirm } from '@/contexts/ConfirmContext';
 import LoadingScreen from '@/components/ui/LoadingScreen';
 
-import { PermissionItem, RoleItem, PermissionDef, ModuleGroup } from '@/types';
+import { RoleItem } from '@/types';
 
 import { PERMISSION_MODULES } from '@/constants/permissions';
 
@@ -16,7 +16,6 @@ export default function RolesPage() {
   const { confirm } = useConfirm();
 
   const [roles, setRoles] = useState<RoleItem[]>([]);
-  const [dbPermissions, setDbPermissions] = useState<PermissionItem[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Modal State
@@ -37,16 +36,10 @@ export default function RolesPage() {
         'Accept-Language': language
       };
 
-      const [rolesRes, permRes] = await Promise.all([
-        fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/admin/roles`, { headers }),
-        fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/admin/permissions`, { headers })
-      ]);
-
+      const rolesRes = await fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/admin/roles`, { headers });
       const rolesData = await rolesRes.json();
-      const permData = await permRes.json();
 
       if (rolesData.status) setRoles(rolesData.data);
-      if (permData.status) setDbPermissions(permData.data);
     } catch {
       showToast(t('conn_error'), 'error');
     } finally {
@@ -55,7 +48,10 @@ export default function RolesPage() {
   };
 
   useEffect(() => {
-    fetchData();
+    const timer = setTimeout(() => {
+      fetchData();
+    }, 0);
+    return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [language]);
 

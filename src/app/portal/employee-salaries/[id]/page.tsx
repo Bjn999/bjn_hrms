@@ -62,6 +62,7 @@ export default function SalaryRecordsDetailPage() {
     'Authorization': `Bearer ${localStorage.getItem('auth_token')}`,
     'Accept': 'application/json',
     'Content-Type': 'application/json',
+    'Accept-Language': language,
   });
 
   const fetchData = async () => {
@@ -79,7 +80,7 @@ export default function SalaryRecordsDetailPage() {
         router.push('/portal/employee-salaries');
       }
     } catch {
-      showToast('خطأ في الاتصال بالخادم', 'error');
+      showToast(t('conn_error'), 'error');
     } finally {
       setLoading(false);
     }

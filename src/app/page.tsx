@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLanguage } from '@/contexts/LanguageContext';
+import MobileAppDownloadModal from '@/components/common/MobileAppDownloadModal';
 
 interface Plan {
   id: number;
@@ -22,6 +23,7 @@ export default function Home() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   const [billingCycle, setBillingCycle] = useState<'monthly' | 'yearly'>('monthly');
+  const [isAppModalOpen, setIsAppModalOpen] = useState(false);
 
   // Default initial plans
   const [plans, setPlans] = useState<Plan[]>([
@@ -118,7 +120,9 @@ export default function Home() {
             router.push('/super-admin');
             return;
           }
-        } catch (e) {}
+        } catch {
+          // ignore
+        }
       }
       router.push('/portal');
     } else {
@@ -136,7 +140,9 @@ export default function Home() {
             router.push('/super-admin');
             return;
           }
-        } catch (e) {}
+        } catch {
+          // ignore
+        }
       }
       router.push('/portal');
     } else {
@@ -162,7 +168,7 @@ export default function Home() {
         : `Hello,\n\nI would like to subscribe to (${planName}) with ${cycleText} ($${priceValue}).\n\nCompany Details for Activation:\n- Company Name: \n- Contact Person: \n- Phone / WhatsApp: \n- Email Address: \n- Expected Number of Employees: \n- City / Country: \n- Additional Notes: \n\nThank you.`
     );
 
-    window.location.href = `mailto:sales@bjn-hrms.com?subject=${subject}&body=${body}`;
+    window.location.assign(`mailto:sales@bjn-hrms.com?subject=${subject}&body=${body}`);
   };
 
   const handleEnterpriseContact = () => {
@@ -179,7 +185,7 @@ export default function Home() {
         : `Hello,\n\nWe would like to inquire about details and pricing for the Enterprise HRMS Plan.\n\nCompany Information:\n- Company Name: \n- Contact Person / Title: \n- Phone / WhatsApp: \n- Email: \n- Total Number of Employees: \n- Custom Requirements / Integrations (API/ERP/Private Cloud): \n\nThank you.`
     );
 
-    window.location.href = `mailto:sales@bjn-hrms.com?subject=${subject}&body=${body}`;
+    window.location.assign(`mailto:sales@bjn-hrms.com?subject=${subject}&body=${body}`);
   };
 
   if (!isMounted) {
@@ -248,6 +254,19 @@ export default function Home() {
             >
               <span>🌐</span>
               <span>{language === 'ar' ? 'English' : 'العربية'}</span>
+            </button>
+
+            {/* Mobile App Download Header Button */}
+            <button
+              type="button"
+              onClick={() => setIsAppModalOpen(true)}
+              className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-emerald-700 hover:text-emerald-800 text-sm font-bold transition-all duration-300 shadow-sm cursor-pointer group"
+              title={language === 'ar' ? 'تحميل تطبيق الهاتف' : 'Download Mobile App'}
+            >
+              <svg className="w-4 h-4 text-emerald-600 group-hover:scale-110 transition-transform" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M17.523 15.3414c-.5511 0-.9993-.4486-.9993-1.0004 0-.5518.4482-1.0004.9993-1.0004.5518 0 1.0004.4486 1.0004 1.0004 0 .5518-.4486 1.0004-1.0004 1.0004m-11.046 0c-.5518 0-1.0004-.4486-1.0004-1.0004 0-.5518.4486-1.0004 1.0004-1.0004.5511 0 .9993.4486.9993 1.0004 0 .5518-.4482 1.0004-.9993 1.0004m11.4045-6.02l1.9973-3.4592a.416.416 0 00-.1521-.5676.416.416 0 00-.5676.1521l-2.0223 3.503C15.5902 8.4116 13.8533 8.125 12 8.125c-1.8533 0-3.5902.2866-5.1368.8247L4.8409 5.4467a.4161.4161 0 00-.5676-.1521.4157.4157 0 00-.1521.5676l1.9973 3.4592C2.6889 11.1867.3438 14.6581.3438 18.7247h23.3125c0-4.0666-2.3452-7.538-5.7758-9.4033z"/>
+              </svg>
+              <span className="hidden sm:inline">{language === 'ar' ? 'تطبيق الجوال' : 'Mobile App'}</span>
             </button>
 
             {/* Auth Actions */}
@@ -722,6 +741,12 @@ export default function Home() {
           <p>{t('landing_footer')}</p>
         </div>
       </footer>
+
+      {/* Mobile App Download Modal */}
+      <MobileAppDownloadModal
+        isOpen={isAppModalOpen}
+        onClose={() => setIsAppModalOpen(false)}
+      />
     </div>
   );
 }
