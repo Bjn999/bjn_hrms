@@ -10,9 +10,9 @@ export default function RewardSalTypesPage() {
       addKey="add_reward"
       editKey="edit_reward"
       apiEndpoint="reward-sal-types"
-      createPermission="create_additional_types"
-      editPermission="edit_additional_types"
-      deletePermission="delete_additional_types"
+      createPermission="create_reward_types"
+      editPermission="edit_reward_types"
+      deletePermission="delete_reward_types"
     />
   );
 }

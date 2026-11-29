@@ -10,6 +10,9 @@ export default function LanguagesPage() {
       addKey="add_language" 
       editKey="edit_language" 
       apiEndpoint="languages" 
+      createPermission="create_general_constants"
+      editPermission="edit_general_constants"
+      deletePermission="delete_general_constants"
     />
   );
 }

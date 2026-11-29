@@ -10,6 +10,9 @@ export default function CountriesPage() {
       addKey="add_country"
       editKey="edit_country"
       apiEndpoint="countries"
+      createPermission="create_general_constants"
+      editPermission="edit_general_constants"
+      deletePermission="delete_general_constants"
     />
   );
 }

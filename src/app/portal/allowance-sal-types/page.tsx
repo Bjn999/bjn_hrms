@@ -9,7 +9,7 @@ export default function AllowanceSalTypesPage() {
       nameKey="allowance_name"
       addKey="add_allowance"
       editKey="edit_allowance"
-      apiEndpoint="allowance-sal-types"
+      apiEndpoint="allowances"
       createPermission="create_allowance_types"
       editPermission="edit_allowance_types"
       deletePermission="delete_allowance_types"

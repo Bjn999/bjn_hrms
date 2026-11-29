@@ -128,35 +128,35 @@ export default function GeneralSettingsPage() {
               <div>
                 <label className="block text-base font-black text-slate-950 mb-2 text-ellipsis overflow-hidden whitespace-nowrap" title={t('delay_minutes')}>{t('delay_minutes')}</label>
                 <div className="relative">
-                  <input type="number" name="after_miniute_calculate_delay" value={formData.after_miniute_calculate_delay || ''} onChange={handleChange} required className="w-full px-4 py-3 bg-white border-2 border-slate-300 rounded-xl text-slate-950 font-black shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all text-slate-700 ltr:pr-12 rtl:pl-12" />
+                  <input type="number" name="after_miniute_calculate_delay" value={formData.after_miniute_calculate_delay ?? ''} onChange={handleChange} required className="w-full px-4 py-3 bg-white border-2 border-slate-300 rounded-xl text-slate-950 font-black shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all text-slate-700 ltr:pr-12 rtl:pl-12" />
                   <span className="absolute rtl:left-4 ltr:right-4 top-3 text-slate-400 text-sm">{t('minutes')}</span>
                 </div>
               </div>
               <div>
                 <label className="block text-base font-black text-slate-950 mb-2 text-ellipsis overflow-hidden whitespace-nowrap" title={t('early_departure_minutes')}>{t('early_departure_minutes')}</label>
                 <div className="relative">
-                  <input type="number" name="after_miniute_calculate_early_departure" value={formData.after_miniute_calculate_early_departure || ''} onChange={handleChange} required className="w-full px-4 py-3 bg-white border-2 border-slate-300 rounded-xl text-slate-950 font-black shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all text-slate-700 ltr:pr-12 rtl:pl-12" />
+                  <input type="number" name="after_miniute_calculate_early_departure" value={formData.after_miniute_calculate_early_departure ?? ''} onChange={handleChange} required className="w-full px-4 py-3 bg-white border-2 border-slate-300 rounded-xl text-slate-950 font-black shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all text-slate-700 ltr:pr-12 rtl:pl-12" />
                   <span className="absolute rtl:left-4 ltr:right-4 top-3 text-slate-400 text-sm">{t('minutes')}</span>
                 </div>
               </div>
               <div>
                 <label className="block text-base font-black text-slate-950 mb-2 text-ellipsis overflow-hidden whitespace-nowrap" title={t('delay_quarter_day')}>{t('delay_quarter_day')}</label>
                 <div className="relative">
-                  <input type="number" name="after_miniute_quarterday" value={formData.after_miniute_quarterday || ''} onChange={handleChange} required className="w-full px-4 py-3 bg-white border-2 border-slate-300 rounded-xl text-slate-950 font-black shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all text-slate-700 ltr:pr-12 rtl:pl-12" />
+                  <input type="number" name="after_miniute_quarterday" value={formData.after_miniute_quarterday ?? ''} onChange={handleChange} required className="w-full px-4 py-3 bg-white border-2 border-slate-300 rounded-xl text-slate-950 font-black shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all text-slate-700 ltr:pr-12 rtl:pl-12" />
                   <span className="absolute rtl:left-4 ltr:right-4 top-3 text-slate-400 text-sm">{t('minutes')}</span>
                 </div>
               </div>
               <div>
                 <label className="block text-base font-black text-slate-950 mb-2 text-ellipsis overflow-hidden whitespace-nowrap" title={t('delay_half_day')}>{t('delay_half_day')}</label>
                 <div className="relative">
-                  <input type="number" name="after_time_half_daycut" value={formData.after_time_half_daycut || ''} onChange={handleChange} required className="w-full px-4 py-3 bg-white border-2 border-slate-300 rounded-xl text-slate-950 font-black shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all text-slate-700 ltr:pr-12 rtl:pl-12" />
+                  <input type="number" name="after_time_half_daycut" value={formData.after_time_half_daycut ?? ''} onChange={handleChange} required className="w-full px-4 py-3 bg-white border-2 border-slate-300 rounded-xl text-slate-950 font-black shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all text-slate-700 ltr:pr-12 rtl:pl-12" />
                   <span className="absolute rtl:left-4 ltr:right-4 top-3 text-slate-400 text-sm">{t('times')}</span>
                 </div>
               </div>
               <div>
                 <label className="block text-base font-black text-slate-950 mb-2 text-ellipsis overflow-hidden whitespace-nowrap" title={t('delay_full_day')}>{t('delay_full_day')}</label>
                 <div className="relative">
-                  <input type="number" name="after_time_allday_daycut" value={formData.after_time_allday_daycut || ''} onChange={handleChange} required className="w-full px-4 py-3 bg-white border-2 border-slate-300 rounded-xl text-slate-950 font-black shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all text-slate-700 ltr:pr-12 rtl:pl-12" />
+                  <input type="number" name="after_time_allday_daycut" value={formData.after_time_allday_daycut ?? ''} onChange={handleChange} required className="w-full px-4 py-3 bg-white border-2 border-slate-300 rounded-xl text-slate-950 font-black shadow-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/50 focus:border-emerald-500 transition-all text-slate-700 ltr:pr-12 rtl:pl-12" />
                   <span className="absolute rtl:left-4 ltr:right-4 top-3 text-slate-400 text-sm">{t('times')}</span>
                 </div>
               </div>
@@ -181,21 +181,21 @@ export default function GeneralSettingsPage() {
                 <div>
                   <label className="block text-base font-black text-slate-950 mb-2">{t('monthly_vacation_balance')}</label>
                   <div className="relative">
-                    <input type="number" step="0.5" name="monthly_vacation_balance" value={formData.monthly_vacation_balance || ''} onChange={handleChange} required className="w-full px-4 py-3 bg-white border-2 border-slate-300 rounded-xl text-slate-950 font-black shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500 transition-all text-slate-700 ltr:pr-16 rtl:pl-16" />
+                    <input type="number" step="0.25" name="monthly_vacation_balance" value={formData.monthly_vacation_balance ?? ''} onChange={handleChange} required className="w-full px-4 py-3 bg-white border-2 border-slate-300 rounded-xl text-slate-950 font-black shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500 transition-all text-slate-700 ltr:pr-16 rtl:pl-16" />
                     <span className="absolute rtl:left-4 ltr:right-4 top-3 text-slate-400 text-sm">{t('days')}</span>
                   </div>
                 </div>
                 <div>
                   <label className="block text-base font-black text-slate-950 mb-2">{language === 'ar' ? 'تبدأ الإجازة بعد' : 'Vacation starts after'}</label>
                   <div className="relative">
-                    <input type="number" name="after_days_begin_vacation" value={formData.after_days_begin_vacation || ''} onChange={handleChange} required className="w-full px-4 py-3 bg-white border-2 border-slate-300 rounded-xl text-slate-950 font-black shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500 transition-all text-slate-700 ltr:pr-16 rtl:pl-16" />
+                    <input type="number" name="after_days_begin_vacation" value={formData.after_days_begin_vacation ?? ''} onChange={handleChange} required className="w-full px-4 py-3 bg-white border-2 border-slate-300 rounded-xl text-slate-950 font-black shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500 transition-all text-slate-700 ltr:pr-16 rtl:pl-16" />
                     <span className="absolute rtl:left-4 ltr:right-4 top-3 text-slate-400 text-sm">{t('days')}</span>
                   </div>
                 </div>
                 <div>
                   <label className="block text-base font-black text-slate-950 mb-2">{t('initial_vacation_balance')}</label>
                   <div className="relative">
-                    <input type="number" step="0.5" name="first_balance_begin_vacation" value={formData.first_balance_begin_vacation || ''} onChange={handleChange} required className="w-full px-4 py-3 bg-white border-2 border-slate-300 rounded-xl text-slate-950 font-black shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500 transition-all text-slate-700 ltr:pr-16 rtl:pl-16" />
+                    <input type="number" step="0.5" name="first_balance_begin_vacation" value={formData.first_balance_begin_vacation ?? ''} onChange={handleChange} required className="w-full px-4 py-3 bg-white border-2 border-slate-300 rounded-xl text-slate-950 font-black shadow-sm focus:outline-none focus:ring-2 focus:ring-amber-500/50 focus:border-amber-500 transition-all text-slate-700 ltr:pr-16 rtl:pl-16" />
                     <span className="absolute rtl:left-4 ltr:right-4 top-3 text-slate-400 text-sm">{t('days')}</span>
                   </div>
                 </div>
@@ -218,28 +218,28 @@ export default function GeneralSettingsPage() {
                 <div>
                   <label className="block text-base font-black text-slate-950 mb-2">{language === 'ar' ? 'الغياب للمرة الأولى' : 'First absence'}</label>
                   <div className="relative">
-                    <input type="number" step="0.25" name="sanctions_value_first_abcence" value={formData.sanctions_value_first_abcence || ''} onChange={handleChange} required className="w-full px-4 py-3 bg-white border-2 border-slate-300 rounded-xl text-slate-950 font-black shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500/50 focus:border-rose-500 transition-all text-slate-700 ltr:pr-16 rtl:pl-16" />
+                    <input type="number" step="0.25" name="sanctions_value_first_abcence" value={formData.sanctions_value_first_abcence ?? ''} onChange={handleChange} required className="w-full px-4 py-3 bg-white border-2 border-slate-300 rounded-xl text-slate-950 font-black shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500/50 focus:border-rose-500 transition-all text-slate-700 ltr:pr-16 rtl:pl-16" />
                     <span className="absolute rtl:left-4 ltr:right-4 top-3 text-slate-400 text-sm">{t('days')}</span>
                   </div>
                 </div>
                 <div>
                   <label className="block text-base font-black text-slate-950 mb-2">{language === 'ar' ? 'الغياب للمرة الثانية' : 'Second absence'}</label>
                   <div className="relative">
-                    <input type="number" step="0.25" name="sanctions_value_second_abcence" value={formData.sanctions_value_second_abcence || ''} onChange={handleChange} required className="w-full px-4 py-3 bg-white border-2 border-slate-300 rounded-xl text-slate-950 font-black shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500/50 focus:border-rose-500 transition-all text-slate-700 ltr:pr-16 rtl:pl-16" />
+                    <input type="number" step="0.25" name="sanctions_value_second_abcence" value={formData.sanctions_value_second_abcence ?? ''} onChange={handleChange} required className="w-full px-4 py-3 bg-white border-2 border-slate-300 rounded-xl text-slate-950 font-black shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500/50 focus:border-rose-500 transition-all text-slate-700 ltr:pr-16 rtl:pl-16" />
                     <span className="absolute rtl:left-4 ltr:right-4 top-3 text-slate-400 text-sm">{t('days')}</span>
                   </div>
                 </div>
                 <div>
                   <label className="block text-base font-black text-slate-950 mb-2">{language === 'ar' ? 'الغياب للمرة الثالثة' : 'Third absence'}</label>
                   <div className="relative">
-                    <input type="number" step="0.25" name="sanctions_value_third_abcence" value={formData.sanctions_value_third_abcence || ''} onChange={handleChange} required className="w-full px-4 py-3 bg-white border-2 border-slate-300 rounded-xl text-slate-950 font-black shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500/50 focus:border-rose-500 transition-all text-slate-700 ltr:pr-16 rtl:pl-16" />
+                    <input type="number" step="0.25" name="sanctions_value_third_abcence" value={formData.sanctions_value_third_abcence ?? ''} onChange={handleChange} required className="w-full px-4 py-3 bg-white border-2 border-slate-300 rounded-xl text-slate-950 font-black shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500/50 focus:border-rose-500 transition-all text-slate-700 ltr:pr-16 rtl:pl-16" />
                     <span className="absolute rtl:left-4 ltr:right-4 top-3 text-slate-400 text-sm">{t('days')}</span>
                   </div>
                 </div>
                 <div>
                   <label className="block text-base font-black text-slate-950 mb-2">{language === 'ar' ? 'الغياب للمرة الرابعة' : 'Fourth absence'}</label>
                   <div className="relative">
-                    <input type="number" step="0.25" name="sanctions_value_fourth_abcence" value={formData.sanctions_value_fourth_abcence || ''} onChange={handleChange} required className="w-full px-4 py-3 bg-white border-2 border-slate-300 rounded-xl text-slate-950 font-black shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500/50 focus:border-rose-500 transition-all text-slate-700 ltr:pr-16 rtl:pl-16" />
+                    <input type="number" step="0.25" name="sanctions_value_fourth_abcence" value={formData.sanctions_value_fourth_abcence ?? ''} onChange={handleChange} required className="w-full px-4 py-3 bg-white border-2 border-slate-300 rounded-xl text-slate-950 font-black shadow-sm focus:outline-none focus:ring-2 focus:ring-rose-500/50 focus:border-rose-500 transition-all text-slate-700 ltr:pr-16 rtl:pl-16" />
                     <span className="absolute rtl:left-4 ltr:right-4 top-3 text-slate-400 text-sm">{t('days')}</span>
                   </div>
                 </div>

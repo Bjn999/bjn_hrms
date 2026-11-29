@@ -10,6 +10,9 @@ export default function NationalitiesPage() {
       addKey="add_nationality"
       editKey="edit_nationality"
       apiEndpoint="nationalities"
+      createPermission="create_general_constants"
+      editPermission="edit_general_constants"
+      deletePermission="delete_general_constants"
     />
   );
 }

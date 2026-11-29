@@ -10,6 +10,9 @@ export default function ReligionsPage() {
       addKey="add_religion"
       editKey="edit_religion"
       apiEndpoint="religions"
+      createPermission="create_general_constants"
+      editPermission="edit_general_constants"
+      deletePermission="delete_general_constants"
     />
   );
 }

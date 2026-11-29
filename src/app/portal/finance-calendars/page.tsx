@@ -192,6 +192,39 @@ export default function FinanceCalendarsPage() {
     }
   };
 
+  const handleCloseYear = async (id: number) => {
+    const isConfirmed = await confirm({
+      title: language === 'ar' ? 'تأكيد إغلاق السنة المالية' : 'Confirm Close Financial Year',
+      description: language === 'ar'
+        ? 'هل أنت متأكد من إغلاق وأرشفة هذه السنة المالية؟ يجب أن تكون جميع الأشهر المالية مغلقة أولاً.'
+        : 'Are you sure you want to close and archive this financial year? All financial months must be closed first.',
+      icon: 'warning'
+    });
+    if (!isConfirmed) return;
+
+    try {
+      const token = localStorage.getItem('auth_token');
+      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || ''}/admin/finance-calendars/${id}/close`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Accept': 'application/json',
+          'Accept-Language': language
+        }
+      });
+
+      const result = await res.json();
+      if (result.status) {
+        fetchData();
+        showToast(result.message, 'success');
+      } else {
+        showToast(result.message, 'error');
+      }
+    } catch {
+      showToast(t('conn_error'), 'error');
+    }
+  };
+
   const handleShowMonths = async (id: number) => {
     try {
       const token = localStorage.getItem('auth_token');
@@ -261,8 +294,18 @@ export default function FinanceCalendarsPage() {
                     <td className="px-6 py-4 text-slate-900 font-bold">{item.start_date}</td>
                     <td className="px-6 py-4 text-slate-900 font-bold">{item.end_date}</td>
                     <td className="px-6 py-4">
-                      <span className={`px-3 py-1 rounded-full text-xs font-bold ${item.is_open === 1 ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600'}`}>
-                        {item.is_open === 1 ? t('open') : t('closed')}
+                      <span className={`px-3 py-1 rounded-full text-xs font-bold ${
+                        item.is_open === 1
+                          ? 'bg-emerald-100 text-emerald-700'
+                          : item.is_open === 2
+                          ? 'bg-slate-200 text-slate-700'
+                          : 'bg-amber-100 text-amber-700'
+                      }`}>
+                        {item.is_open === 1
+                          ? t('open')
+                          : item.is_open === 2
+                          ? t('closed')
+                          : (language === 'ar' ? 'بانتظار الفتح' : 'Pending Open')}
                       </span>
                     </td>
                     <td className="px-6 py-4 text-slate-900 font-medium whitespace-nowrap">
@@ -303,6 +346,15 @@ export default function FinanceCalendarsPage() {
                             </button>
                           )}
                         </>
+                      )}
+                      {item.is_open === 1 && hasPermission('edit_finance_calendars') && (
+                        <button
+                          onClick={() => handleCloseYear(item.id)}
+                          className="p-2 text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                          title={language === 'ar' ? 'إغلاق وأرشفة السنة المالية' : 'Close & Archive Financial Year'}
+                        >
+                          <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" /></svg>
+                        </button>
                       )}
                     </td>
                   </tr>
